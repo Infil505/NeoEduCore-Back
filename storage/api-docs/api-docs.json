@@ -7,7 +7,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost",
+            "url": "http://127.0.0.1:8000",
             "description": "Servidor"
         }
     ],
@@ -219,6 +219,90 @@
                 ]
             }
         },
+        "/api/ai/plan": {
+            "post": {
+                "tags": [
+                    "11 · IA (Tutor y Generación)"
+                ],
+                "summary": "Plan (AiController)",
+                "description": "Controlador: `App\\Http\\Controllers\\AI\\AiController@plan`. **Roles permitidos:** admin, teacher. Limitado por `throttle:ai-generate`. Limitado por `throttle:ai-global`.",
+                "operationId": "post_api_ai_plan",
+                "responses": {
+                    "201": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "422": {
+                        "description": "Error de validación"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/staff/quota": {
+            "get": {
+                "tags": [
+                    "11 · IA (Tutor y Generación)"
+                ],
+                "summary": "Quota (AiController)",
+                "description": "Controlador: `App\\Http\\Controllers\\AI\\AiController@quota`. **Roles permitidos:** admin, teacher.",
+                "operationId": "get_api_ai_staff_quota",
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/teacher/chat": {
+            "post": {
+                "tags": [
+                    "11 · IA (Tutor y Generación)"
+                ],
+                "summary": "Chat (AiAsistenteDocenteController)",
+                "description": "Controlador: `App\\Http\\Controllers\\AI\\AiAsistenteDocenteController@chat`. **Roles permitidos:** admin, teacher. Limitado por `throttle:ai-generate`. Limitado por `throttle:ai-global`.",
+                "operationId": "post_api_ai_teacher_chat",
+                "responses": {
+                    "201": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "422": {
+                        "description": "Error de validación"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/ai/tutor/chat": {
             "post": {
                 "tags": [
@@ -275,6 +359,32 @@
                 "summary": "Diagnosis (AiTutorController)",
                 "description": "Controlador: `App\\Http\\Controllers\\AI\\AiTutorController@diagnosis`. **Roles permitidos:** student. Limitado por `throttle:ai-diagnosis`. Limitado por `throttle:ai-global`.",
                 "operationId": "get_api_ai_tutor_diagnosis",
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/ai/tutor/quota": {
+            "get": {
+                "tags": [
+                    "11 · IA (Tutor y Generación)"
+                ],
+                "summary": "Quota (AiTutorController)",
+                "description": "Controlador: `App\\Http\\Controllers\\AI\\AiTutorController@quota`. **Roles permitidos:** student.",
+                "operationId": "get_api_ai_tutor_quota",
                 "responses": {
                     "200": {
                         "description": "Operación correcta"
@@ -1577,6 +1687,109 @@
                 ]
             }
         },
+        "/api/exams/{exam}/attempts/{attempt}/draft": {
+            "put": {
+                "tags": [
+                    "07 · Exámenes, Preguntas e Intentos"
+                ],
+                "summary": "Save draft (ExamAttemptController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Exams\\ExamAttemptController@saveDraft`. **Roles permitidos:** student.",
+                "operationId": "put_api_exams_exam_attempts_attempt_draft",
+                "parameters": [
+                    {
+                        "name": "exam",
+                        "in": "path",
+                        "required": true,
+                        "description": "exam_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "attempt",
+                        "in": "path",
+                        "required": true,
+                        "description": "attempt_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "404": {
+                        "description": "No encontrado, o fuera de la institución del usuario"
+                    },
+                    "422": {
+                        "description": "Error de validación"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "get": {
+                "tags": [
+                    "07 · Exámenes, Preguntas e Intentos"
+                ],
+                "summary": "Show draft (ExamAttemptController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Exams\\ExamAttemptController@showDraft`. **Roles permitidos:** student.",
+                "operationId": "get_api_exams_exam_attempts_attempt_draft",
+                "parameters": [
+                    {
+                        "name": "exam",
+                        "in": "path",
+                        "required": true,
+                        "description": "exam_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "attempt",
+                        "in": "path",
+                        "required": true,
+                        "description": "attempt_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "404": {
+                        "description": "No encontrado, o fuera de la institución del usuario"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/exams/{exam}/attempts/{attempt}/pause": {
             "patch": {
                 "tags": [
@@ -1771,6 +1984,47 @@
                     },
                     "422": {
                         "description": "Error de validación"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/exams/{exam}/monitor": {
+            "get": {
+                "tags": [
+                    "07 · Exámenes, Preguntas e Intentos"
+                ],
+                "summary": "Monitor (ExamController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Exams\\ExamController@monitor`. **Roles permitidos:** admin, teacher.",
+                "operationId": "get_api_exams_exam_monitor",
+                "parameters": [
+                    {
+                        "name": "exam",
+                        "in": "path",
+                        "required": true,
+                        "description": "exam_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "404": {
+                        "description": "No encontrado, o fuera de la institución del usuario"
                     }
                 },
                 "security": [
@@ -2854,6 +3108,29 @@
                 ]
             }
         },
+        "/api/notifications/unread-count": {
+            "get": {
+                "tags": [
+                    "15 · Notificaciones"
+                ],
+                "summary": "Unread count (NotificationController)",
+                "description": "Controlador: `App\\Http\\Controllers\\NotificationController@unreadCount`.",
+                "operationId": "get_api_notifications_unread_count",
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/notifications/{id}/read": {
             "patch": {
                 "tags": [
@@ -3265,6 +3542,158 @@
                 ]
             }
         },
+        "/api/reports/exams/pending-reviews": {
+            "get": {
+                "tags": [
+                    "12 · Reportes"
+                ],
+                "summary": "Pending summary (StudentAnswerController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Students\\StudentAnswerController@pendingSummary`. **Roles permitidos:** admin, teacher.",
+                "operationId": "get_api_reports_exams_pending_reviews",
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/reports/exams/{exam}/analysis": {
+            "get": {
+                "tags": [
+                    "12 · Reportes"
+                ],
+                "summary": "Exam analysis (ReportController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Admin\\ReportController@examAnalysis`. **Roles permitidos:** admin, teacher.",
+                "operationId": "get_api_reports_exams_exam_analysis",
+                "parameters": [
+                    {
+                        "name": "exam",
+                        "in": "path",
+                        "required": true,
+                        "description": "exam_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "404": {
+                        "description": "No encontrado, o fuera de la institución del usuario"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/reports/exams/{exam}/analysis/ai": {
+            "post": {
+                "tags": [
+                    "12 · Reportes"
+                ],
+                "summary": "Exam analysis ai (ReportController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Admin\\ReportController@examAnalysisAi`. **Roles permitidos:** admin, teacher. Limitado por `throttle:ai-generate`. Limitado por `throttle:ai-global`.",
+                "operationId": "post_api_reports_exams_exam_analysis_ai",
+                "parameters": [
+                    {
+                        "name": "exam",
+                        "in": "path",
+                        "required": true,
+                        "description": "exam_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "404": {
+                        "description": "No encontrado, o fuera de la institución del usuario"
+                    },
+                    "422": {
+                        "description": "Error de validación"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/reports/exams/{exam}/pending-reviews": {
+            "get": {
+                "tags": [
+                    "12 · Reportes"
+                ],
+                "summary": "Pending for exam (StudentAnswerController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Students\\StudentAnswerController@pendingForExam`. **Roles permitidos:** admin, teacher.",
+                "operationId": "get_api_reports_exams_exam_pending_reviews",
+                "parameters": [
+                    {
+                        "name": "exam",
+                        "in": "path",
+                        "required": true,
+                        "description": "exam_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "404": {
+                        "description": "No encontrado, o fuera de la institución del usuario"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/reports/exams/{exam}/results": {
             "get": {
                 "tags": [
@@ -3446,6 +3875,47 @@
                     },
                     "403": {
                         "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/reports/students/{student_user_id}/failed-questions": {
+            "get": {
+                "tags": [
+                    "12 · Reportes"
+                ],
+                "summary": "Student failed questions (ReportController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Admin\\ReportController@studentFailedQuestions`. **Roles permitidos:** admin, teacher.",
+                "operationId": "get_api_reports_students_student_user_id_failed_questions",
+                "parameters": [
+                    {
+                        "name": "student_user_id",
+                        "in": "path",
+                        "required": true,
+                        "description": "student_user_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "404": {
+                        "description": "No encontrado, o fuera de la institución del usuario"
                     }
                 },
                 "security": [
@@ -4021,6 +4491,47 @@
                 ]
             }
         },
+        "/api/students/bulk-upload/{import_id}": {
+            "get": {
+                "tags": [
+                    "04 · Estudiantes"
+                ],
+                "summary": "Bulk upload status (StudentController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Students\\StudentController@bulkUploadStatus`. **Roles permitidos:** admin.",
+                "operationId": "get_api_students_bulk_upload_import_id_",
+                "parameters": [
+                    {
+                        "name": "import_id",
+                        "in": "path",
+                        "required": true,
+                        "description": "import_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "404": {
+                        "description": "No encontrado, o fuera de la institución del usuario"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/students/me": {
             "get": {
                 "tags": [
@@ -4261,6 +4772,50 @@
                     },
                     "404": {
                         "description": "No encontrado, o fuera de la institución del usuario"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/students/{student_user_id}/reset-password": {
+            "post": {
+                "tags": [
+                    "04 · Estudiantes"
+                ],
+                "summary": "Reset password (StudentController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Students\\StudentController@resetPassword`. **Roles permitidos:** admin, teacher. Limitado por `throttle:student-password-reset`.",
+                "operationId": "post_api_students_student_user_id_reset_password",
+                "parameters": [
+                    {
+                        "name": "student_user_id",
+                        "in": "path",
+                        "required": true,
+                        "description": "student_user_id",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    },
+                    "404": {
+                        "description": "No encontrado, o fuera de la institución del usuario"
+                    },
+                    "422": {
+                        "description": "Error de validación"
                     }
                 },
                 "security": [
@@ -5249,6 +5804,32 @@
                 "summary": "Template (UserBulkUploadController)",
                 "description": "Controlador: `App\\Http\\Controllers\\Admin\\UserBulkUploadController@template`. **Roles permitidos:** admin.",
                 "operationId": "get_api_users_bulk_upload_template",
+                "responses": {
+                    "200": {
+                        "description": "Operación correcta"
+                    },
+                    "401": {
+                        "description": "No autenticado: falta el token o ha caducado"
+                    },
+                    "403": {
+                        "description": "El rol del usuario no tiene permiso, o el recurso es de otro docente"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/users/directory": {
+            "get": {
+                "tags": [
+                    "02 · Usuarios (admin)"
+                ],
+                "summary": "Directory (UserController)",
+                "description": "Controlador: `App\\Http\\Controllers\\Admin\\UserController@directory`. **Roles permitidos:** admin, teacher.",
+                "operationId": "get_api_users_directory",
                 "responses": {
                     "200": {
                         "description": "Operación correcta"

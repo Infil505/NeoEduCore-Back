@@ -119,3 +119,12 @@ sembraron cargados hacia decimales. Gracias a eso el diagnóstico del tutor y
 - [ ] `php artisan queue:work` corriendo, o el paso 7 se queda en `preparing`.
 - [ ] `OPENAI_API_KEY` con saldo, si se va a enseñar el tutor de verdad.
 - [ ] Si el taller es sobre el despliegue y no en local, hace falta **P1** hecho.
+
+---
+
+## Registro de ajustes posteriores
+
+- **22/10/2026:** `TallerAulaSeeder` se ajustó a las reglas nuevas de recursos de estudio (el docente enlaza cualquier sitio `http(s)`).
+- **25/11/2026:** para las pruebas de usuario existe un aula aparte, `LAB-6A`, que **no borra nada** ([`LABORATORIO_PRUEBAS_USUARIO.md`](LABORATORIO_PRUEBAS_USUARIO.md)). El taller sigue vaciando la base: no ejecutarlo contra una base real.
+- La instalación completa (con Docker y sin él) está en [`GUIA_INSTALACION.md`](GUIA_INSTALACION.md).
+

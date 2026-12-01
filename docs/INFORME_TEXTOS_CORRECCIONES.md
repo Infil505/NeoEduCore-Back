@@ -186,3 +186,15 @@ Alternativa: cambiar el prompt (`AiTutorService`, líneas «Máximo 4 párrafos�
 3. **I-3, párrafo «Cuando el servicio de IA no responde»:** describe el comportamiento real,
    que es una reserva y no una caída. Si prefieres que el chat devuelva un error explícito
    (503) en lugar del mensaje de reserva, hay que cambiar el código y este párrafo.
+
+---
+
+## Resolución de lo pendiente (registro posterior)
+
+1. **K7 — se ajusta el informe, no el prompt.** Desde el 08/10/2026 (B7) el tutor responde en **máximo 3 párrafos** (450 tokens; 650 en modo práctica), no cuatro. Texto para el informe:
+
+   > Las respuestas del tutor son breves: un máximo de tres párrafos (450 tokens; 650 en el modo práctica).
+
+   Esto sustituye la cifra de «cuatro párrafos (600 tokens, 800…)» del texto K7 de arriba, que se conserva como registro.
+2. **I-1, versiones del frontend — confirmadas en el repositorio del frontend** (`package.json`): React 19, Vite 8, TypeScript 6, Ant Design 6, Tailwind 4, React Router 7, Axios; pruebas con Vitest.
+3. **I-3 — se mantiene la respuesta de reserva** (no se devuelve 503). El informe debe describir lo que hace el sistema: si el modelo no responde, el alumno recibe un mensaje de reserva, no se le descuenta la consulta del día y se registra la incidencia `model_error`.

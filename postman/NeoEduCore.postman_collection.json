@@ -396,6 +396,79 @@
                     ]
                 },
                 {
+                    "name": "POST /api/users/bulk-upload",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/users/bulk-upload",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "users",
+                                "bulk-upload"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/users/bulk-upload/template",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/users/bulk-upload/template",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "users",
+                                "bulk-upload",
+                                "template"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/users/directory",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/users/directory",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "users",
+                                "directory"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "GET /api/users/{user}",
                     "request": {
                         "method": "GET",
@@ -879,6 +952,31 @@
                     "response": []
                 },
                 {
+                    "name": "GET /api/students/bulk-upload/{import_id}",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/students/bulk-upload/{{import_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "students",
+                                "bulk-upload",
+                                "{{import_id}}"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "GET /api/students/me",
                     "request": {
                         "method": "GET",
@@ -897,6 +995,31 @@
                                 "api",
                                 "students",
                                 "me"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/students/me/attempts",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/students/me/attempts",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "students",
+                                "me",
+                                "attempts"
                             ]
                         }
                     },
@@ -1009,6 +1132,56 @@
                                     "language": "json"
                                 }
                             }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/students/{student_user_id}/assignable-subjects",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/students/{{student_user_id}}/assignable-subjects",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "students",
+                                "{{student_user_id}}",
+                                "assignable-subjects"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "POST /api/students/{student_user_id}/reset-password",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/students/{{student_user_id}}/reset-password",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "students",
+                                "{{student_user_id}}",
+                                "reset-password"
+                            ]
                         }
                     },
                     "response": []
@@ -1212,7 +1385,7 @@
                         },
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"10-B\",\n    \"grade\": 10,\n    \"section\": \"B\",\n    \"year\": 2026,\n    \"group_code\": \"10B2026\"\n}",
+                            "raw": "{\n    \"name\": \"4-B\",\n    \"grade\": 4,\n    \"section\": \"B\",\n    \"year\": 2026,\n    \"group_code\": \"4B2026\"\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -1273,12 +1446,36 @@
                         },
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"name\": \"10-B (editado)\",\n    \"grade\": 10,\n    \"section\": \"B\",\n    \"year\": 2026\n}",
+                            "raw": "{\n    \"name\": \"4-B (editado)\",\n    \"grade\": 4,\n    \"section\": \"B\",\n    \"year\": 2026\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
                                 }
                             }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "PATCH /api/groups/{group}",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/groups/{{group_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "groups",
+                                "{{group_id}}"
+                            ]
                         }
                     },
                     "response": []
@@ -1740,7 +1937,7 @@
                         },
                         "body": {
                             "mode": "raw",
-                            "raw": "{\n    \"title\": \"Parcial 2 - Matemáticas\",\n    \"subject_id\": \"{{subject_id}}\",\n    \"grade\": 4,\n    \"instructions\": \"Responder todas las preguntas.\",\n    \"video_url\": \"https://www.youtube.com/watch?v=VIDEO_ID\",\n    \"duration_minutes\": 60,\n    \"max_attempts\": 2,\n    \"show_results_immediately\": true,\n    \"allow_review_after_submission\": true,\n    \"randomize_questions\": false,\n    \"group_ids\": [\n        \"{{group_id}}\"\n    ]\n}",
+                            "raw": "{\n    \"title\": \"Parcial 2 - Matemáticas\",\n    \"subject_id\": \"{{subject_id}}\",\n    \"grade\": 4,\n    \"instructions\": \"Responder todas las preguntas.\",\n    \"video_url\": \"https://www.youtube.com/watch?v=VIDEO_ID\",\n    \"support_resources\": [\n        {\n            \"type\": \"video\",\n            \"url\": \"https://www.youtube.com/watch?v=VIDEO_ID\",\n            \"title\": \"Repaso en 5 minutos\"\n        },\n        {\n            \"type\": \"text\",\n            \"url\": \"https://es.wikipedia.org/wiki/Fracci%C3%B3n\",\n            \"title\": \"Lectura de apoyo\"\n        }\n    ],\n    \"duration_minutes\": 60,\n    \"max_attempts\": 2,\n    \"show_results_immediately\": true,\n    \"allow_review_after_submission\": true,\n    \"randomize_questions\": false,\n    \"group_ids\": [\n        \"{{group_id}}\"\n    ]\n}",
                             "options": {
                                 "raw": {
                                     "language": "json"
@@ -1938,6 +2135,60 @@
                     "response": []
                 },
                 {
+                    "name": "PUT /api/exams/{exam}/attempts/{attempt}/draft",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/exams/{{exam_id}}/attempts/{{attempt_id}}/draft",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "exams",
+                                "{{exam_id}}",
+                                "attempts",
+                                "{{attempt_id}}",
+                                "draft"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/exams/{exam}/attempts/{attempt}/draft",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/exams/{{exam_id}}/attempts/{{attempt_id}}/draft",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "exams",
+                                "{{exam_id}}",
+                                "attempts",
+                                "{{attempt_id}}",
+                                "draft"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "PATCH /api/exams/{exam}/attempts/{attempt}/pause",
                     "request": {
                         "method": "PATCH",
@@ -2053,6 +2304,31 @@
                                     "language": "json"
                                 }
                             }
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/exams/{exam}/monitor",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/exams/{{exam_id}}/monitor",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "exams",
+                                "{{exam_id}}",
+                                "monitor"
+                            ]
                         }
                     },
                     "response": []
@@ -2927,6 +3203,80 @@
                     "response": []
                 },
                 {
+                    "name": "POST /api/ai/plan",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/ai/plan",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "ai",
+                                "plan"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/ai/staff/quota",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/ai/staff/quota",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "ai",
+                                "staff",
+                                "quota"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "POST /api/ai/teacher/chat",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/ai/teacher/chat",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "ai",
+                                "teacher",
+                                "chat"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "POST /api/ai/tutor/chat",
                     "request": {
                         "method": "POST",
@@ -2984,6 +3334,31 @@
                                 "ai",
                                 "tutor",
                                 "diagnosis"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/ai/tutor/quota",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/ai/tutor/quota",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "ai",
+                                "tutor",
+                                "quota"
                             ]
                         }
                     },
@@ -3129,6 +3504,110 @@
                     "response": []
                 },
                 {
+                    "name": "GET /api/reports/exams/pending-reviews",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/reports/exams/pending-reviews",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "reports",
+                                "exams",
+                                "pending-reviews"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/reports/exams/{exam}/analysis",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/reports/exams/{{exam_id}}/analysis",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "reports",
+                                "exams",
+                                "{{exam_id}}",
+                                "analysis"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "POST /api/reports/exams/{exam}/analysis/ai",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/reports/exams/{{exam_id}}/analysis/ai",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "reports",
+                                "exams",
+                                "{{exam_id}}",
+                                "analysis",
+                                "ai"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/reports/exams/{exam}/pending-reviews",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/reports/exams/{{exam_id}}/pending-reviews",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "reports",
+                                "exams",
+                                "{{exam_id}}",
+                                "pending-reviews"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "GET /api/reports/exams/{exam}/results",
                     "request": {
                         "method": "GET",
@@ -3253,6 +3732,32 @@
                                 "students",
                                 "me",
                                 "strategies"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/reports/students/{student_user_id}/failed-questions",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/reports/students/{{student_user_id}}/failed-questions",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "reports",
+                                "students",
+                                "{{student_user_id}}",
+                                "failed-questions"
                             ]
                         }
                     },
@@ -3389,6 +3894,32 @@
                     "response": []
                 },
                 {
+                    "name": "GET /api/reports/teachers/{teacherUserId}/topics",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/reports/teachers/{{teacherUserId}}/topics",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "reports",
+                                "teachers",
+                                "{{teacherUserId}}",
+                                "topics"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "GET /api/reports/topics",
                     "request": {
                         "method": "GET",
@@ -3484,6 +4015,32 @@
                             "path": [
                                 "api",
                                 "analytics",
+                                "subjects"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/analytics/teachers/{teacherUserId}/subjects",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/analytics/teachers/{{teacherUserId}}/subjects",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "analytics",
+                                "teachers",
+                                "{{teacherUserId}}",
                                 "subjects"
                             ]
                         }
@@ -3609,6 +4166,30 @@
                     "response": []
                 },
                 {
+                    "name": "GET /api/notifications/unread-count",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/notifications/unread-count",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "notifications",
+                                "unread-count"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
                     "name": "PATCH /api/notifications/{id}/read",
                     "request": {
                         "method": "PATCH",
@@ -3628,6 +4209,35 @@
                                 "notifications",
                                 "{{id}}",
                                 "read"
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "16 · Tiempo real (WebSocket)",
+            "item": [
+                {
+                    "name": "GET /api/broadcasting/auth",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/broadcasting/auth",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "broadcasting",
+                                "auth"
                             ]
                         }
                     },
@@ -3705,6 +4315,59 @@
                                 "api",
                                 "bulk",
                                 "reset-progress"
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "99 · Dashboard",
+            "item": [
+                {
+                    "name": "GET /api/dashboard/staff-overview",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/dashboard/staff-overview",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "dashboard",
+                                "staff-overview"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "GET /api/dashboard/student-overview",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/api/dashboard/student-overview",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "api",
+                                "dashboard",
+                                "student-overview"
                             ]
                         }
                     },

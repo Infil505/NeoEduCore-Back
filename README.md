@@ -13,6 +13,9 @@ El frontend es un proyecto aparte (React + Vite + TypeScript): este repositorio 
 | `docs/ANALISIS_MODELO_DATOS_TFG.md` | Modelo de datos y qué corregir del informe del TFG |
 | `docs/ANALISIS_CONCURRENCIA.md` | Modelo de capacidad y prueba de carga |
 | `docs/DEPLOY_COOLIFY.md` | Despliegue en DigitalOcean + Coolify (§11: entorno local con `docker compose up`) |
+| `docs/OPENAPI.md` | Cómo ver la documentación de la API (OpenAPI): visor incluido, regenerarla, importarla y probar endpoints |
+| `docs/GUIA_INSTALACION.md` | Guía única de instalación y requisitos (backend + frontend), con y sin Docker |
+| `docs/LABORATORIO_PRUEBAS_USUARIO.md` | Aula de laboratorio 6.º A (`LAB-6A`) para las pruebas de usuario |
 | `tests/README.md` | Qué cubre cada test |
 | `postman/README.md` | Colección de Postman y su generador |
 
@@ -61,6 +64,12 @@ php artisan serve
 
 La documentación Swagger estará disponible en: `http://localhost:8000/api/documentation`
 
+> **Ajuste (10/10/2026):** la documentación **ya no se sirve por HTTP** (no hay Swagger UI ni `/api/documentation`;
+> L5-Swagger está en `dont-discover`, lo vigila `DocumentacionNoExpuestaTest`). El paso 7 ya no hace falta. El
+> OpenAPI se genera como archivo con `php artisan openapi:generate` y queda en `storage/api-docs/`.
+> En local con Docker el servidor escucha en `http://127.0.0.1:8100` (ver `docs/GUIA_INSTALACION.md`).
+> **Cómo ver la documentación de la API:** `docs/OPENAPI.md` (visor incluido en `docs/openapi/`).
+
 ---
 
 ## Variables de entorno relevantes
@@ -80,6 +89,15 @@ La documentación Swagger estará disponible en: `http://localhost:8000/api/docu
 | `CACHE_STORE` | **Nunca `array` fuera de tests**: los rate limiters viven en el caché y con Octane cada worker llevaría su propio contador | `file` |
 | `PG_DUMP_PATH` | Ruta a `pg_dump`, necesaria para `schema:dump-sql` | `C:\|/usr/bin/pg_dump` |
 | `SANCTUM_TOKEN_EXPIRATION_MINUTES` | Caducidad del token de API | `720` |
+| `SANCTUM_TOKEN_INACTIVITY_MINUTES` | Caducidad por inactividad (D3) | `60` |
+| `MAIL_MAILER` / `RESEND_KEY` | Todo el correo sale por Resend; no existe SMTP. Local: `log` | `resend` / `re_...` |
+| `OPENAI_TUTOR_DAILY_LIMIT` | Consultas del tutor por estudiante y día (`0` = sin tope) | `5` |
+| `OPENAI_DOCENTE_DAILY_LIMIT` | Usos de IA por docente/admin y día | `30` |
+| `OPENAI_ANALYSIS_AI_PER_EXAM` | Veces que se puede «Redactar con IA» el análisis de un examen | `2` |
+| `OPENAI_VERIFICAR_CLAVE` | El tutor verifica la clave que marcó el docente | `true` |
+| `EXAM_AUTO_SUBMIT_DELAY_SECONDS` | Espera tras el plazo antes de entregar solo el último borrador | `120` |
+| `OCTANE_WORKERS` / `OCTANE_PORT` | Workers de la API y puerto (8100) en producción | — / `8100` |
+| `REVERB_*` / `REVERB_PUBLISH_*` | WebSocket (puerto 8180) y por dónde publican app y worker | ver `DEPLOY_COOLIFY.md` §3b |
 
 ---
 
@@ -131,11 +149,14 @@ composer run dev                    # servidor + worker de cola + logs
 # Cola (correos de reset, alta masiva, respuestas del tutor)
 php artisan queue:work
 
+# Scheduler: abre/cierra exámenes por fecha y entrega los intentos vencidos (exams:cerrar-intentos-vencidos)
+php artisan schedule:work           # en producción lo arranca el Worker solo
+
 # WebSocket: aviso en vivo de «examen activado» (opcional; sin él, el alumno lo ve al recargar)
 php artisan reverb:start
 
 # Documentación
-php artisan openapi:generate        # OpenAPI (136 endpoints) → /api/documentation
+php artisan openapi:generate        # OpenAPI (152 endpoints; antes 136) → storage/api-docs/ (no se sirve por HTTP)
 
 # Crear el operador de la plataforma (no hay ruta de API que lo cree)
 php artisan superadmin:create --email=ops@ejemplo.com --name="Operaciones"

@@ -489,3 +489,45 @@ public function test_create_resource(): void
     $this->assertDatabaseHas('table', [...]);
 }
 ```
+
+---
+
+## Pruebas añadidas del 10/10 al 22/10/2026 (registro)
+
+Se añaden a las anteriores; ninguna se modificó para que pasara: cada una comprueba el comportamiento descrito.
+
+| Archivo | Tests | Qué comprueba |
+|---|---|---|
+| `Exams/EntregaAutomaticaDeIntentosTest` | 6 | El comando entrega el último borrador solo pasado el plazo + espera; no toca intentos ya enviados ni en plazo; lo no guardado cuenta en blanco; un borrador inválido no impide entregar el resto |
+| `Exams/SincronizarEstadoExamenesTest` | 3 | El scheduler abre y cierra exámenes por fecha |
+| `Exams/RevisionRespuestaCortaTest` | 3 | Respuesta corta todo o nada: puntos fijados por el servidor y 422 si el cliente manda un valor contradictorio |
+| `AI/VerificacionDeClaveTest` | 12 | El tutor solo dice «clave incorrecta» tras dos pasadas coincidentes; el veredicto se guarda y no se repite; el modelo no ve la clave en opciones |
+| `AI/AnalisisGuardadoTest` | 17 | La lectura del análisis se guarda por examen, se marca `stale`, y «Redactar con IA» respeta el tope por examen |
+| `AI/CuotaDiariaDelTutorTest` | 13 | Tope diario del tutor por estudiante, día en zona de Costa Rica, la respuesta de reserva no gasta consulta |
+| `AI/CuotaDiariaDelPersonalTest` | 10 | Tope diario compartido del personal (asistente, consejos, planes, análisis) |
+| `Security/MailSoloResendTest` | 4 | No existen mailers SMTP/SES/etc.; `MAIL_MAILER=smtp` es un error |
+| `Security/ImagenDeProduccionTest` | 4 | La imagen no está fijada a un PHP vulnerable, el contenedor no corre como root, los puertos expuestos no necesitan privilegios y el PHP en ejecución lleva el parche de PHP2Shell |
+| `Security/PreguntasFalladasPorAlumnoTest` | 11 | `failed-questions`: solo calificado, último intento, acotado por rol y materia |
+| `Security/PeticionesLentasTest` | 4 | El oyente de consultas se registra una vez y no acumula entre peticiones |
+| `SaludTest` | 2 | `GET /up` responde `OK` sin consultas a la base |
+| `Academic/TeacherAssignmentsTest` | 26 | Incluye el 409 al retirar una asignación con exámenes y el lote todo o nada |
+| `Crud/StudyResourcesTest` | 6 | Un docente enlaza cualquier `http(s)`; se rechazan `javascript:` y `data:` |
+| `Academic/StaffOverviewTest` | 5 | `exams_count` de un docente cuenta solo sus exámenes |
+
+> ⚠️ Los tests comparten una base PostgreSQL de pruebas que **no se limpia entre tests**: no ejecutar dos
+> `php artisan test` a la vez, o chocan por unicidad (códigos de institución, correos) y fallan tests que
+> en una ejecución limpia pasan.
+
+---
+
+## OpenAPI — `tests/Feature/OpenApi/` (30/11/2026)
+
+| Archivo | Tests | Qué comprueba |
+|---|---|---|
+| `DocumentoOpenApiTest` | 10 | El documento generado coincide exactamente con `route:list`; todo endpoint tiene resumen en español; los que validan campos declaran cuerpo tipado; toda respuesta 2xx trae ejemplo y esquema; el 422 muestra la forma real de Laravel; públicos sin token y el resto con token; no hay rutas de archivo, trazas, hashes ni tokens; los campos de la query de un `GET` salen como parámetros |
+| `EsquemaDeValidacionTest` | 9 | Las reglas de validación (reales) se traducen a tipo, límites, obligatoriedad, enumeraciones, listas con comodín, `confirmed`, contraseñas fuertes y límites que salen de `config()` |
+| `EsquemaDeEjemploTest` | 5 | Deducción de tipos y formatos desde un ejemplo; unión de elementos de una lista; `null`; y que el ejemplo guardado se acorte y no lleve tokens |
+
+> ⚠️ Ejecutar los tests **en una shell sin `DB_*` exportadas**: las variables del entorno mandan sobre `phpunit.xml` y la suite
+> **vaciaría la base a la que apunten** (carga el esquema de cero). Con las del `.env.testing` es la base `neoeducoretest`.
+

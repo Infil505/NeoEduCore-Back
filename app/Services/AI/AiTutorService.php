@@ -1015,7 +1015,11 @@ class AiTutorService
         $parts[] = app(RegistroPorGrado::class)->para($student->grade);
 
         $parts[] = "Responde en español, claro y motivador, en máximo 3 párrafos cortos. "
-            . "No inventes datos ni resultados. No uses nombres propios: no conoces al estudiante.";
+            . "No inventes datos ni resultados. No uses nombres propios: no conoces al estudiante. "
+            // OE6: los docentes consideraron las guías «muy generalizadas»; deben apoyarse en el intento.
+            . "Sé específico: cuando haya resultados, cita el tema o la pregunta concreta que falló y lo que "
+            . "contestó, y da un paso a seguir para ESE error; evita consejos que valdrían para cualquier "
+            . "estudiante («practica más», «repasa»).";
 
         /*
         | La regla que convierte el mensaje del alumno en dato.

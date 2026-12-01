@@ -2,7 +2,8 @@
 **Última actualización:** 8 de octubre de 2026  
 **Rama activa:** Darwin  
 **Tests:** 818 pasando / 0 fallando  
-**Endpoints:** 136 documentados en OpenAPI (`php artisan openapi:generate`; incluye `POST /api/broadcasting/auth`, desde el 08/10)
+**Endpoints:** 136 documentados en OpenAPI (`php artisan openapi:generate`; incluye `POST /api/broadcasting/auth`, desde el 08/10)  
+**Cifras vigentes tras los ajustes registrados abajo** («Ajustes posteriores al 08/10/2026»): 1226 tests, todos pasan (6719 aserciones) y 152 endpoints. Las cifras de arriba se conservan como registro del 08/10.
 
 > ☑️ **Control de avance:** todo lo abierto de este documento está resumido como checklist
 > marcable en [`CHECKLIST_PENDIENTES.md`](CHECKLIST_PENDIENTES.md). Al cerrar algo, marcarlo
@@ -60,6 +61,53 @@
 > ^5.4): subió a 5.10.0 y `laravel/framework` pasó de 12.24 a **12.56**, con otras
 > dependencias menores. La suite completa pasa, pero conviene revisar el diff del lock antes
 > de desplegar.
+
+> ### Ajustes posteriores al 08/10/2026 (registro: 10/10 → 25/11/2026)
+>
+> Este bloque **añade** lo que cambió después de la última actualización de este documento; nada de lo
+> anterior se retira. Las fechas son las de cada cambio en el repositorio (el encabezado no se toca).
+> Estado verificado al cierre: **1226 tests, todos pasan (6719 aserciones)**, **152 endpoints** en el OpenAPI (`php artisan openapi:generate`:
+> «152 endpoints documentados en 22 módulos») y esquema sin diferencias con las migraciones.
+>
+> | Fecha | Qué cambió | Dónde está |
+> |---|---|---|
+> | 10/10 | **12 índices de listado** (`2026_10_10_000001_add_listing_indexes`): exámenes, calendario, recursos, progreso, recomendaciones, personal y matrículas abiertas | [§4 Sesión 10/10–25/11](#sesión-1010--25112026--ajustes-de-cierre) |
+> | 10–12/10 | `GET /api/users/directory` (admin): todo lo de «Usuarios y roles» en **una** petición; `GET /api/students/me/attempts` sin N+1 (examen unido, materia del catálogo cacheado) | §6 |
+> | 11/10 | **Tope diario de IA**: tutor 5 consultas/día por estudiante (`OPENAI_TUTOR_DAILY_LIMIT`, día en `America/Costa_Rica`) y 30 usos/día por docente o admin (`OPENAI_DOCENTE_DAILY_LIMIT`); `GET /ai/tutor/quota` y `GET /ai/staff/quota` | [§2 Tutor IA](#-tutor-ia-conversacional) · §6 |
+> | 11/10 | **Asistente del docente** `POST /ai/teacher/chat` (conversa sobre los resultados de su clase) y **plan completo** `POST /ai/plan`; `ai_recommendations.audience` (`student`\|`teacher`) | §6 |
+> | 11/10 | **Análisis del examen redactado por IA y guardado**: tabla `exam_analysis_narratives` (una lectura por examen, con huella y contador `ai_generations`); «Redactar con IA» se limita a `OPENAI_ANALYSIS_AI_PER_EXAM` (2) por examen | §2 Reportes |
+> | 11/10 | **Verificación de la clave del examen** (`VerificadorDeClave`): el tutor comprueba si la respuesta que marcó el docente es correcta (`correcta`/`incorrecta`/`dudosa`; ante la duda se calla). El veredicto se guarda en `questions.key_check_*` y no se repite mientras la pregunta no cambie (`OPENAI_VERIFICAR_CLAVE`) | §2 Tutor IA |
+> | 11/10 | `ai_recommendations.subject_id` pasó de `SET NULL` a `ON DELETE CASCADE` | migración `2026_10_11_000001` |
+> | 11/10 | **Tres instancias en producción** (App, WebSocket, Worker: misma imagen, distinto `CONTAINER_ROLE`), `docker-compose.yml` para local y puerto de Reverb 8180; app y worker publican por `REVERB_PUBLISH_*` | `DEPLOY_COOLIFY.md` §3b · §11 |
+> | 11/10 | `GET /up` responde el texto `OK` sin tocar la base (healthcheck de Coolify) | `SaludTest` |
+> | 12/10 | **Fuga de memoria bajo Octane corregida** (`RegistraPeticionesLentas`): registraba un oyente de consultas por petición y el worker moría con 500 al agotar los 128 MB. Ahora un único oyente por despachador | `INFORME_PRUEBAS_CARGA_OCT_2026.md` |
+> | 12/10 | `PATCH /institution-admins/{id}/reset-password` acepta `password` opcional: **clave temporal** con cambio obligatorio, sesiones abiertas revocadas, **no activa la cuenta** (D6) | §6 |
+> | 13/10 | **Autoguardado y entrega automática**: `PUT`/`GET /exams/{exam}/attempts/{attempt}/draft` y el comando `exams:cerrar-intentos-vencidos` (cada minuto) que entrega por el servidor el último borrador de los intentos con el tiempo agotado, pasado el plazo más `EXAM_AUTO_SUBMIT_DELAY_SECONDS` (120 s). Columnas `exam_attempts.draft_answers` / `draft_saved_at` | [§2 Intento de examen](#-intento-de-examen-flujo-principal) |
+> | 13/10 | **Respuesta corta: todo o nada.** Correcta = todos los puntos de la pregunta, incorrecta = 0. `points_awarded` pasa a opcional en `PATCH /student-answers/{id}/review` y, si se manda, debe coincidir (si no, 422) | §2 Respuestas de estudiantes |
+> | 13/10 | `GET /reports/exams/pending-reviews` (conteo por examen) y `GET /reports/exams/{exam}/pending-reviews` (todas las respuestas cortas de un examen, pendientes primero) | §6 |
+> | 13/10 | **Todo el correo sale por Resend.** No existe SMTP: `smtp`, `ses`, `postmark`, `sendmail`, `failover` y `roundrobin` se quitan al arrancar; `MAIL_MAILER=smtp` es un error, no un envío colgado. Variable nueva `RESEND_KEY` | `DEPLOY_COOLIFY.md` · `MailSoloResendTest` |
+> | 19/10 | **Retirar una asignación docente** (`DELETE /teacher-assignments/{id}` y `/bulk`) devuelve **409** si el docente tiene exámenes de esa materia en ese grupo (`data.retenidas`); el lote es todo o nada | §2 Asignación de docentes |
+> | 21/10 | `GET /reports/students/{id}/failed-questions`: preguntas y temas que más falló el alumno (`?limit=` 1–30, por defecto 10) | §2 Reportes |
+> | 21/10 | **Imagen de producción sin privilegios**: el proceso corre como el usuario `app` (uid 10001), el código queda de solo lectura; `ImagenDeProduccionTest` lo vigila | `DEPLOY_COOLIFY.md` |
+> | 22/10 | **Recursos de estudio**: el docente puede enlazar **cualquier sitio** `http(s)`; la lista de dominios educativos queda solo para lo que genera la IA. `subjects.exams_count` ya no cuenta exámenes ajenos al docente | §2 Recursos de estudio |
+> | 25/11 | **Laboratorio de pruebas de usuario 6.º A** (`LaboratorioPruebasUsuarioSeeder`, institución `LAB-6A`): no borra nada de lo existente | [`LABORATORIO_PRUEBAS_USUARIO.md`](LABORATORIO_PRUEBAS_USUARIO.md) |
+>
+> ✅ **Resuelto el 30/11/2026 (el test no se tocó):** el fallo que sigue se resolvió actualizando PHP en la máquina de desarrollo de 8.4.4 a **8.4.28**, y la suite completa quedó en verde (1226 tests). Texto del hallazgo, conservado:
+>
+> ⚠️ **Fallo conocido al 30/11/2026 (no se ajustó el test):** `ImagenDeProduccionTest › el php en ejecucion tiene el parche de php2shell` falla en la máquina de desarrollo porque el PHP local es **8.4.4**, anterior a la versión parcheada de PHP2Shell (CVE-2026-109618/109619). El test hace lo que debe: comprueba el PHP que ejecuta la suite. Se resuelve **actualizando PHP en esa máquina**; la imagen de producción se comprueba aparte en el mismo archivo y pasa.
+>
+> **30/11/2026 — OpenAPI completada** (detalle en [`OPENAPI.md`](OPENAPI.md)): el documento deja de ser solo una lista de rutas.
+> Los **cuerpos de petición** salen ahora tipados de las reglas `validate()` reales (54 de 65 endpoints con cuerpo; los otros 11
+> son acciones sin campos), cada **respuesta** (200/201, 401, 403, 404, 409, 422…) lleva un **ejemplo real capturado** ejecutando el
+> endpoint contra una base local (`php artisan openapi:capturar`) y un esquema deducido de él, los 152 endpoints tienen **resumen en
+> español** y `POST /api/broadcasting/auth` pasó a documentarse por **POST** (antes salía solo el GET, pese a lo que decía el
+> encabezado). 24 tests nuevos (`tests/Feature/OpenApi/`) vigilan que el documento coincida con las rutas, que nada filtre rutas de
+> archivo, trazas, hashes ni tokens, y que no falte resumen ni ejemplo.
+>
+> **La OpenAPI no se publica** (30/11/2026): se abre solo en local (`OPENAPI.md`). El visor local tiene «Desplegar todo» / «Contraer todo» para ver la información de cada endpoint.
+>
+> **Qué no cambió:** las reglas de alcance por rol (S1), el aislamiento por `TenantScoped` y la caducidad por
+> inactividad (D3). Ninguna decisión D1–D8 se reabrió.
 
 ---
 
@@ -162,6 +210,7 @@ PostgreSQL (schema en database/sql/01_schema.sql)
 - Alcance por **materia**: dar Matemáticas en 7-A no da acceso a los datos de Lengua del mismo alumno
 - Crear o editar un examen apuntando a un grupo sin asignación **en esa materia** devuelve **403** con `grupos_no_asignados`, y se valida antes de crear para no dejar exámenes huérfanos
 - ⚠️ **La tabla nace vacía a propósito**: al desplegar, ningún docente ve estudiantes hasta que el admin cargue las asignaciones. Se descartó derivarlas de los `exam_targets` existentes justamente para no replicar el acceso que se quería revisar
+- **Ajuste 19/10/2026 — retirar una asignación:** `DELETE` (uno o en lote) devuelve **409** con `data.retenidas` (`assignment_id`, `group`, `subject`, `exams`) si el docente tiene exámenes de esa materia dirigidos a ese grupo, en cualquier estado: sin la asignación dejaría de alcanzar a alumnos cuyas entregas debe corregir. El lote es todo o nada
 
 ---
 
@@ -247,12 +296,16 @@ PostgreSQL (schema en database/sql/01_schema.sql)
   - Acumula `total_paused_seconds`; el deadline se extiende automáticamente
 - **Show** `GET /api/exams/{exam}/attempts/{attempt}`
 - **List** `GET /api/exams/{exam}/attempts` (admin/teacher)
+- **Draft** `PUT`/`GET /api/exams/{exam}/attempts/{attempt}/draft` (ajuste 13/10/2026) — autoguardado del frontend: guarda el conjunto completo de respuestas marcadas (hasta 300; texto hasta 4000 caracteres), sin calificar. 409 si el intento ya se envió o su plazo venció. Se borra al entregar
+- **Entrega automática** (ajuste 13/10/2026) — `php artisan exams:cerrar-intentos-vencidos`, cada minuto: entrega el último borrador de los intentos cuyo plazo (inicio + duración + pausas + adecuación del alumno) venció hace más de `EXAM_GRACE_SECONDS` + `EXAM_AUTO_SUBMIT_DELAY_SECONDS` (30 + 120 s). Pasa por el mismo camino que la entrega del alumno; lo no guardado cuenta en blanco; un borrador raro se descarta sin impedir entregar el resto. Máximo 200 intentos por pasada. Necesita el scheduler (`schedule:run`) corriendo
 
 ---
 
 ### ✅ Respuestas de estudiantes
 - **List** `GET /api/exam-attempts/{attempt}/answers`
 - **Review** `PATCH /api/student-answers/{answer}/review` — revisión manual de SA/Essay
+- **Ajuste 13/10/2026 — todo o nada:** una respuesta corta se califica completa o en cero. `points_awarded` es opcional; el servidor fija los puntos (todos los de la pregunta si es correcta, 0 si no) y rechaza con 422 un valor que no coincida
+- **Ajuste 13/10/2026 — pendientes por examen:** `GET /api/reports/exams/pending-reviews` (conteo por examen, para la insignia de la tabla de Exámenes) y `GET /api/reports/exams/{exam}/pending-reviews` (todas las respuestas cortas del examen, pendientes primero y con el número de intento). El docente solo ve los exámenes que creó (403 en los ajenos)
 - `review_status` es ENUM PostgreSQL nativo: `auto_graded` | `needs_review` | `reviewed`
 
 ---
@@ -547,6 +600,11 @@ Cubierto por `AiTutorPrivacyTest`.
 fuera de `config/ai_resources.php` se sustituye por `[enlace no permitido]` y el resto
 de la respuesta se conserva.
 
+- **Tope diario (11/10/2026):** 5 consultas por estudiante y día (`OPENAI_TUTOR_DAILY_LIMIT`; `0` = sin límite). Cuenta lo que llega al modelo: no se gasta una consulta si el alumno recibió el mensaje de reserva. El día es el del colegio (`OPENAI_TUTOR_DAILY_TZ` = `America/Costa_Rica`). `GET /ai/tutor/quota` dice cuántas quedan. Con más de un proceso necesita una caché compartida (redis)
+- **Verificación de la clave del examen (11/10/2026):** cuando el estudiante falló una pregunta, el tutor comprueba si la respuesta que el docente marcó como correcta lo es de verdad (`VerificadorDeClave`: `correcta` / `incorrecta` / `dudosa`). En opciones el modelo **no ve la clave**: resuelve él y el código compara; para decir «incorrecta» hacen falta dos pasadas independientes que coincidan. Ante la duda se calla. El veredicto se guarda en `questions.key_check_hash/result/checked_at` y no se repite mientras el docente no cambie la pregunta (`OPENAI_VERIFICAR_CLAVE`, reintento tras `OPENAI_VERIFICAR_CLAVE_REINTENTO` s si el modelo falló). Lo que responda el modelo nunca llega al estudiante
+- **Si la respuesta revela la solución de un examen (11/10/2026):** se le pide reescribirla y, si aun así la revela, se responde con `openai.tutor.leak_reply`
+- **Asistente del docente (11/10/2026):** `POST /ai/teacher/chat` conversa con el docente sobre los resultados de su clase con los mismos controles que el tutor (saneado de entrada, aviso de IA, respuesta de inyección). Tope compartido de `OPENAI_DOCENTE_DAILY_LIMIT` usos/día para asistente, consejos, planes y «Redactar con IA» (`GET /ai/staff/quota`)
+
 ---
 
 ### ✅ Superficie de inyección del tutor IA (S7, 15/09/2026)
@@ -730,9 +788,13 @@ que `show()` y se limita a los exámenes propios del docente. Ninguna prueba
 existente cubría el hueco. Si el frontend dependía del listado completo, hay que
 usar una cuenta admin.
 
+- **Análisis por examen guardado (11/10/2026):** la lectura redactada por el modelo se guarda en `exam_analysis_narratives` (una por examen, con huella de los datos y contador `ai_generations`) para no pagar la misma redacción dos veces. Se marca `stale` cuando hay entregas o revisiones posteriores. Rutas en [§6](#añadidos-entre-el-1010-y-el-22102026)
+- **Pregunta más fallada por estudiante (21/10/2026):** `GET /reports/students/{id}/failed-questions` va aparte del resumen para que quien solo quiere las notas no pague la consulta. Solo cuenta lo ya calificado (`auto_graded`) y, si el alumno repitió el examen, su intento más reciente. El docente queda acotado a las materias que imparte
+
 ---
 
 ### ✅ Recursos de estudio
+- **Ajuste 22/10/2026:** el docente puede enlazar cualquier sitio `http(s)`; la lista de dominios educativos (`AiOutputValidator`) queda solo para lo que genera la IA
 - CRUD completo
 - Ruta: `/api/study-resources`
 
@@ -1058,6 +1120,56 @@ Con eso existen el diagnóstico por tema, el reporte de «temas a reforzar» par
 
 > ✅ Todos los bugs identificados hasta el 09/05/2026 han sido corregidos.  
 > Ver detalle completo en `INFORME_BUGS_ABRIL_2026.md`.
+
+### Sesión 10/10 – 25/11/2026 — Ajustes de cierre
+
+Registro de lo que se corrigió o endureció después de la última actualización de este documento. Cada
+punto tiene test; ninguno cambió una decisión anterior.
+
+1. **El worker de Octane moría con 500 bajo carga (12/10).** `RegistraPeticionesLentas` llamaba a
+   `DB::listen` en cada petición y Laravel no permite quitar un oyente: con el despachador vivo tanto
+   como el worker, cada uno seguía acumulando las consultas de **todas** las peticiones siguientes y la
+   memoria crecía de forma cuadrática hasta agotar los 128 MB. Ahora el oyente se registra **una vez por
+   despachador** y la lista se vacía al terminar cada petición. Lo vigila `PeticionesLentasTest`.
+2. **Un intento sin enviar quedaba abierto para siempre (13/10).** Si el alumno cerraba la pestaña o perdía
+   la conexión con el tiempo agotado, el intento no se entregaba y su nota no existía. Ahora el
+   frontend autoguarda un borrador (`PUT …/draft`) y el comando `exams:cerrar-intentos-vencidos`
+   —programado cada minuto en `routes/console.php`— lo entrega por el mismo camino que la entrega del
+   alumno (calificación, progreso y recomendaciones), con `lockForUpdate` para que, si el alumno envía a
+   la vez, gane su entrega. Lo no guardado cuenta en blanco. Tope de **200 intentos por pasada**.
+   Tests: `EntregaAutomaticaDeIntentosTest`, `SincronizarEstadoExamenesTest`.
+3. **Una respuesta corta podía quedar con nota contradictoria (13/10).** `review` aceptaba «correcta» con
+   0 puntos o «incorrecta» con puntos. Ahora los puntos los decide el servidor (todos o ninguno) y un valor
+   enviado por el cliente que no coincida devuelve 422. Test: `RevisionRespuestaCortaTest`.
+4. **Retirar una asignación docente dejaba al docente sin alcanzar a alumnos cuyas entregas debía corregir
+   (19/10).** Ahora responde 409 con la lista `data.retenidas` (grupo, materia, número de exámenes) hasta que
+   esos exámenes se eliminen o reasignen. Tests: `TeacherAssignmentsTest`, `CacheDelCatalogoTest`.
+5. **El correo podía colgar al worker (13/10).** En DigitalOcean los puertos 25/465/587 están bloqueados y
+   un SMTP bloqueado no falla: espera hasta que el worker mata el job. Se eliminó el SMTP; solo existen los
+   mailers `resend`, `log` (local) y `array` (tests), y en producción se deja constancia en el log
+   (`Log::critical`) si falta `RESEND_KEY` o el mailer no es `resend`. Test: `MailSoloResendTest`.
+6. **El healthcheck dependía de CDN externos (11/10).** La página de salud del framework cargaba fuentes y
+   Tailwind desde fuera. `GET /up` devuelve ahora el texto `OK` (lo que Coolify compara) sin consultar la base.
+7. **La imagen de producción corría como root (21/10).** Ahora corre como el usuario `app` (uid 10001); el código
+   queda de solo lectura y solo `storage`, `bootstrap/cache` y el estado de Caddy son escribibles. El script de
+   Octane se copia en la construcción porque `public/` ya no es escribible. Test: `ImagenDeProduccionTest` (no es root, puertos sin privilegios, PHP con el parche de PHP2Shell).
+8. **Los enlaces de recursos de estudio rechazaban sitios legítimos (22/10).** La lista de dominios educativos
+   es para filtrar lo que **inventa la IA**; al docente se le exige solo `http` o `https` (no `javascript:` ni
+   `data:`). Test: `StudyResourcesTest`.
+9. **Fugas de información entre docentes en el catálogo (22/10).** `exams_count` de cada materia contaba los
+   exámenes del centro entero; ahora, para un docente, solo los suyos (`Subject::conExamenes`). Test:
+   `StaffOverviewTest`.
+10. **Gasto de IA sin tope (11/10).** Sin límite diario, 500 estudiantes podían generar un número ilimitado de
+    llamadas a OpenAI. Tutor: `OPENAI_TUTOR_DAILY_LIMIT` (5); personal docente: `OPENAI_DOCENTE_DAILY_LIMIT`
+    (30); «Redactar con IA» el análisis de un examen: `OPENAI_ANALYSIS_AI_PER_EXAM` (2). Cuenta lo que llega al
+    modelo, no lo rechazado ni las respuestas de reserva; el día es el del colegio, no el de UTC.
+    Tests: `CuotaDiariaDelTutorTest`, `CuotaDiariaDelPersonalTest`, `AnalisisGuardadoTest`.
+
+Variables de entorno nuevas de este periodo (ya en `.env.example` y `deploy/coolify/*.env.example`):
+`RESEND_KEY`, `OCTANE_WORKERS`, `OCTANE_PORT`, `REVERB_PUBLISH_HOST/PORT/SCHEME`, `OPENAI_TUTOR_DAILY_LIMIT`,
+`OPENAI_TUTOR_DAILY_TZ`, `OPENAI_DOCENTE_DAILY_LIMIT`, `OPENAI_ANALYSIS_AI_PER_EXAM`, `OPENAI_VERIFICAR_CLAVE`,
+`OPENAI_VERIFICAR_CLAVE_REINTENTO`, `EXAM_AUTO_SUBMIT_DELAY_SECONDS`, `DB_PERSISTENT` y `SLOW_REQUEST_MS`. Se retiran
+las `MAIL_HOST/PORT/USERNAME/PASSWORD/SCHEME` y `REVERB_PORT` pasa de 8080 a 8180.
 
 ### Sesión 15/09/2026 — `OPENAI_MODEL` solo llegaba a uno de los tres caminos
 
@@ -1498,6 +1610,7 @@ y el worker, o la variable, o una conexión aparte.
 > Swagger UI, `/docs` ni `public/docs/`. El OpenAPI se genera con
 > `php artisan openapi:generate` en `storage/api-docs/` y se lee como fichero.
 > L5-Swagger está en `dont-discover`; lo vigila `DocumentacionNoExpuestaTest`.
+> **Cómo verlo** (visor incluido en `docs/openapi/`, regenerarlo, importarlo, probar endpoints): [`OPENAPI.md`](OPENAPI.md).
 
 ### Autenticados — Solo estudiante
 | Método | Ruta | Descripción |
@@ -1611,6 +1724,34 @@ y el worker, o la variable, o una conexión aparte.
 | DELETE | `/api/institution-admins/{id}` | Eliminar (409 si es el único del centro) |
 
 > El superadmin **no tiene ninguna otra ruta**, y tampoco podría usarla: sin `institution_id` nunca hay `tenant_id` y `TenantScoped` rechaza la consulta. Se crea solo por consola (`php artisan superadmin:create`).
+
+### Añadidos entre el 10/10 y el 22/10/2026
+| Rol | Método | Ruta | Descripción |
+|-----|--------|------|-------------|
+| Estudiante | PUT | `/api/exams/{exam}/attempts/{attempt}/draft` | Autoguarda el borrador completo (`answers`, hasta 300). Sustituye el anterior; 409 si el intento ya se envió o venció |
+| Estudiante | GET | `/api/exams/{exam}/attempts/{attempt}/draft` | Recupera el borrador (recarga de la pestaña) |
+| Estudiante | GET | `/api/ai/tutor/quota` | Consultas que le quedan hoy al tutor (tope diario por estudiante) |
+| Admin y Profesor | GET | `/api/ai/staff/quota` | Usos de IA que le quedan hoy al personal (tope compartido) |
+| Admin y Profesor | POST | `/api/ai/teacher/chat` | Asistente del docente: conversa sobre los resultados de su clase |
+| Admin y Profesor | POST | `/api/ai/plan` | Plan completo (las cuatro secciones) de un estudiante para un examen |
+| Admin | GET | `/api/users/directory` | Todo lo de «Usuarios y roles» en una sola petición |
+| Admin y Profesor | GET | `/api/reports/exams/pending-reviews` | Respuestas cortas sin calificar, contadas por examen (el docente, solo los suyos) |
+| Admin y Profesor | GET | `/api/reports/exams/{exam}/pending-reviews` | Todas las respuestas cortas de un examen, pendientes primero, con el nº de intento |
+| Admin y Profesor | GET | `/api/reports/exams/{exam}/analysis` | Análisis del grupo en un examen; la lectura en palabras es la guardada (`stale` si hubo entregas o revisiones nuevas) o, si no hay, la calculada con reglas. No llama a OpenAI |
+| Admin y Profesor | POST | `/api/reports/exams/{exam}/analysis/ai` | «Redactar con IA» esa lectura, con datos agregados y sin nombres. Tope `OPENAI_ANALYSIS_AI_PER_EXAM` por examen; si el modelo falla devuelve la calculada (`narrative.source`) |
+| Admin y Profesor | GET | `/api/reports/students/{id}/failed-questions` | Preguntas y temas que más falló el estudiante (`?limit=` 1–30; el docente, acotado a sus materias) |
+| Público | GET | `/up` | Salud: texto `OK`, sin base de datos (fuera de `/api`) |
+
+Cambios de contrato en rutas que ya existían:
+
+| Ruta | Antes | Ahora |
+|------|-------|-------|
+| `PATCH /api/student-answers/{id}/review` | `points_awarded` obligatorio | Opcional: lo decide el servidor (todos los puntos o 0); si se manda y no coincide → 422 |
+| `PATCH /api/institution-admins/{id}/reset-password` | Solo enviaba el enlace | Con `password` (+ `password_confirmation`) asigna una clave temporal, obliga a cambiarla y cierra sus sesiones; no activa la cuenta |
+| `DELETE /api/teacher-assignments/{id}` y `/bulk` | Siempre retiraba | 409 con `data.retenidas` si el docente tiene exámenes de esa materia en ese grupo; el lote es todo o nada |
+| `POST/PATCH /api/study-resources` | `url` solo de dominios educativos | Cualquier `http(s)`; la lista de dominios aplica a lo que genera la IA |
+| `GET /api/subjects` | `exams_count` del centro | Para un docente, solo los exámenes que creó |
+| `GET /api/students/me/attempts` | Tres consultas | Una (examen unido; materia del catálogo cacheado) |
 
 ### Autenticados — Solo Admin de institución
 | Método | Ruta | Descripción |
@@ -1902,3 +2043,21 @@ Reverificadas contra el código el 05/08/2026:
 | ~~**Medición de cobertura ≥70%**~~ | ✅ | **líneas 91,36 % (4271/4675)**, métodos 71,08 %, clases 47,06 %, sobre 565 tests (03/10/2026). `phpunit.xml` excluye del cómputo las herramientas de desarrollo (`app/Console` y `app/Support/ApiSpec.php`), que nunca atienden a un usuario; con ellas dentro y antes de los tests nuevos era 77,80 %. Detalle, cómo medir y hallazgos en [`COBERTURA_TESTS.md`](COBERTURA_TESTS.md). |
 | **HTTPS/TLS documentado** | MEDIA | Lo resuelve Coolify, pero debe quedar escrito en `DEPLOY_COOLIFY.md` |
 | **Monitoreo y alertas de caída** | MEDIA | Requisito no funcional de disponibilidad; sin Sentry ni equivalente |
+
+### 9.4 Estado de cierre (registro añadido; no sustituye lo anterior)
+
+El proyecto está construido y desplegado: **no queda ninguna decisión de diseño por tomar** y las tablas de
+arriba se conservan como historial, no como lista de dudas. Lo que sigue sin ser código —y por tanto no se
+resuelve con un commit— está en [`CHECKLIST_PENDIENTES.md`](CHECKLIST_PENDIENTES.md) (secciones 6 y 7: capítulos
+del informe, anexos, piloto con usuarios) y se cierra con evidencia externa, no con una decisión.
+
+Cuestiones que figuraban como abiertas y quedan resueltas por el estado actual del código:
+
+| Tema | Resolución |
+|---|---|
+| Editar/borrar preguntas de un examen ya entregado (`COBERTURA_TESTS.md` §6.4) | **Resuelto.** `QuestionController` responde 409 si el examen ya tiene intentos y el cambio toca lo que puntúa (opciones, respuesta correcta, puntos); el enunciado sí se puede corregir |
+| K7: «2–4 oraciones» frente al prompt | **Se ajusta el informe, no el prompt.** El tutor responde en **máximo 3 párrafos** (450 tokens; 650 en práctica) desde B7 (08/10/2026) |
+| I-3: ¿error 503 o mensaje de reserva cuando la IA no responde? | **Se mantiene la reserva.** El chat devuelve una respuesta de reserva y registra la incidencia `model_error` (D5); el informe debe describir una reserva, no una caída |
+| Quién revisa las respuestas cortas | **El docente**, con todo o nada (13/10/2026); el pendiente se ve por examen en `pending-reviews` |
+| Qué ocurre si el alumno no envía al agotarse el tiempo | **El servidor entrega su último borrador** (13/10/2026) |
+| Correo en producción | **Solo Resend.** No hay alternativa SMTP configurable |

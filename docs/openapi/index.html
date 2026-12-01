@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NeoEduCore · OpenAPI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui.min.css">
+  <style>
+    body { margin: 0; }
+    /* Barra fija con los botones; no forma parte de la aplicación. */
+    #barra { position: sticky; top: 0; z-index: 10; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+             padding: 10px 16px; background: #1b1b1b; color: #fff; font: 14px system-ui, sans-serif; }
+    #barra button { cursor: pointer; border: 0; border-radius: 4px; padding: 7px 14px; font: inherit; font-weight: 600;
+                    background: #49cc90; color: #0b2a1c; }
+    #barra button.sec { background: #3a3a3a; color: #fff; }
+    #barra button:disabled { opacity: .6; cursor: progress; }
+    #barra .estado { margin-left: auto; opacity: .8; }
+  </style>
+</head>
+<body>
+  <!-- Visor local de la documentación de la API. Lee api-docs.json de esta misma carpeta.
+       Ver docs/OPENAPI.md. No es parte de la aplicación y NO se publica: la API no sirve su documentación por HTTP. -->
+  <div id="barra">
+    <button id="expandir" title="Abre todos los endpoints con su información (parámetros, cuerpo, respuestas y ejemplos)">Desplegar todo</button>
+    <button id="contraer" class="sec" title="Deja solo la lista de endpoints">Contraer todo</button>
+    <span class="estado" id="estado"></span>
+  </div>
+  <div id="ui"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.17.14/swagger-ui-bundle.min.js"></script>
+  <script>
+    // docExpansion: 'list' = módulos abiertos y endpoints cerrados; 'full' = todo abierto; 'none' = todo cerrado.
+    function pintar(expansion) {
+      const botones = document.querySelectorAll('#barra button');
+      botones.forEach(b => b.disabled = true);
+      document.getElementById('estado').textContent = 'Cargando…';
+
+      document.getElementById('ui').innerHTML = '';
+      SwaggerUIBundle({
+        url: 'api-docs.json',
+        dom_id: '#ui',
+        deepLinking: true,
+        persistAuthorization: true,   // el token pegado en «Authorize» sobrevive al cambiar de vista
+        filter: true,                 // cuadro para buscar endpoints por nombre
+        docExpansion: expansion,
+        defaultModelsExpandDepth: -1, // oculta la sección «Schemas», que aquí va vacía
+        onComplete: () => {
+          botones.forEach(b => b.disabled = false);
+          const total = document.querySelectorAll('.opblock').length;
+          document.getElementById('estado').textContent = total + ' endpoints · vista: ' +
+            ({ full: 'todo desplegado', list: 'solo la lista', none: 'todo contraído' }[expansion]);
+        }
+      });
+    }
+
+    document.getElementById('expandir').addEventListener('click', () => pintar('full'));
+    document.getElementById('contraer').addEventListener('click', () => pintar('list'));
+    pintar('list');
+  </script>
+</body>
+</html>

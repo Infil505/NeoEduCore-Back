@@ -137,6 +137,14 @@ El caso grave: editar las opciones de una pregunta **borra las anteriores**, y `
 
 **Arreglo propuesto:** devolver 409 en `store`, `update` y `destroy` cuando el examen no esté en `draft` o `published`, igual que hace `ExamController`. No se aplicó todavía porque cambia el comportamiento del endpoint.
 
+> ✅ **Resuelto (registro posterior).** `QuestionController` ya no deja cambiar lo que puntúa en un examen con intentos: responde **409** al editar opciones, respuesta correcta o puntos cuando `tiene_intentos`, y el enunciado sí se puede corregir (una errata no borra respuestas). La decisión que estaba pendiente quedó cerrada así, en vez de bloquear por estado del examen. Lo cubre `tests/Feature/Crud/QuestionRulesTest.php`.
+
+---
+
+## 6.5 Tests añadidos después de esta medición (registro)
+
+Desde el 03/10/2026 se añadieron, entre otros: `EntregaAutomaticaDeIntentosTest`, `SincronizarEstadoExamenesTest`, `RevisionRespuestaCortaTest`, `VerificacionDeClaveTest`, `AnalisisGuardadoTest`, `CuotaDiariaDelTutorTest`, `CuotaDiariaDelPersonalTest`, `MailSoloResendTest`, `ImagenDeProduccionTest`, `PreguntasFalladasPorAlumnoTest` y `SaludTest`. La cifra de tests y la cobertura de arriba son las **del 03/10/2026** y no se han vuelto a medir con PCOV; la cifra actual de tests figura en `ESTADO_Y_PENDIENTES.md`.
+
 ---
 
 ## 7. Para el informe del TFG

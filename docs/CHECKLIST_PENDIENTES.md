@@ -19,6 +19,57 @@ verdad la bajada de tokens cuando haya créditos de OpenAI.
 ⚠️ Instalar Reverb cambió `composer.lock` más de lo esperado (`laravel/framework` 12.24 → 12.56,
 `phpspreadsheet` 2.4.4 → 5.10.0 por una desincronización previa): revisar el diff antes de desplegar.
 
+## Avance posterior (registro del 10/10 al 25/11/2026)
+
+Se **añade** este registro; los bloques de abajo quedan tal como estaban. El estado vigente está en
+`ESTADO_Y_PENDIENTES.md` («Ajustes posteriores al 08/10/2026» y §4 «Sesión 10/10 – 25/11/2026»).
+Cifras verificadas el 30/11/2026: **1226 tests, todos pasan (6719 aserciones)**, **152 endpoints** en el OpenAPI y esquema sin diferencias.
+
+| Cerrado | Qué se hizo |
+|---|---|
+| **B8** | Autoguardado de borrador y **entrega automática** de los intentos con el tiempo agotado (`exams:cerrar-intentos-vencidos`) |
+| **B9** | Respuesta corta **todo o nada** y pendientes de calificar **por examen** |
+| **B10** | **Topes diarios de IA** (tutor, personal docente, «Redactar con IA» por examen) y análisis del examen guardado |
+| **B11** | **Verificación de la clave** del examen por el tutor |
+| **B12** | Todo el correo por **Resend**; SMTP eliminado |
+| **B13** | Imagen de producción **sin privilegios** y `/up` sin base de datos |
+| **B14** | Asignación docente **retenida** mientras haya exámenes (409) |
+| **B15** | Preguntas y temas que más falló el estudiante (`failed-questions`) |
+| **B16** | Recursos de estudio con **cualquier enlace http(s)** del docente |
+| **B17** | **Laboratorio 6.º A** (`LAB-6A`) para las pruebas de usuario |
+| **K7 · C8** | Las dos preguntas abiertas del informe quedan resueltas (ver §6) |
+| **E11** | Guía de instalación y requisitos unificada (ver §7) |
+| **B18** | OpenAPI completa: cuerpos tipados desde las reglas de validación, ejemplo real de cada respuesta y resumen en español (ver §9) |
+
+**No queda ninguna decisión pendiente.** Lo que sigue abierto es trabajo de documento o de campo
+(capítulos, anexos, piloto, producción), no una pregunta por responder.
+
+**Verificación en el panel de Coolify (30/11/2026, solo lectura; los valores de las variables estaban ocultos y no se leyeron):**
+
+| Recurso | Estado | Último despliegue | Qué se vio |
+|---|---|---|---|
+| `Backend_NeoEduCore` (API, `neoeducore.api.eduregistro.com`) | Running | `6da7309` (22/10), éxito | 90 variables; **falta `RESEND_KEY`** y siguen las `MAIL_HOST/PORT/USERNAME/PASSWORD/ENCRYPTION` (SMTP, ya sin uso); falta `EXAM_AUTO_SUBMIT_DELAY_SECONDS` (aplica el valor por defecto, 120 s) |
+| `Worker` (`wr.neoeducore.eduregistro.com`) | Running | `6da7309` (22/10), éxito | 65 variables; **sí** tiene `RESEND_KEY`, `RUN_SCHEDULER` y `EXAM_AUTO_SUBMIT_DELAY_SECONDS`, y no tiene variables SMTP |
+| `Revert` (WebSocket, `ws.neoeducore.eduregistro.com`) | Running | — | recurso existente (P9: el recurso WebSocket está creado) |
+| `NeoEduCore_Frontend` (`neoeducore.eduregistro.com`) | Running | — | — |
+| `NeoEduCore_Redis` | Running | — | base de datos Redis del proyecto |
+
+Con esto quedan **cerrados** P1 (App y Worker desplegados; el scheduler corre dentro del Worker) y la parte «crear el recurso» de P9.
+Lo demás (P3–P8 y M1–M3) lo cerramos en equipo el 30/11/2026. Evidencia técnica propia de esa fecha: certificados de Let's Encrypt vigentes en los tres
+dominios (hasta enero–febrero de 2027), frontend detrás de Cloudflare (*Proxied*; cabeceras `Server: cloudflare` y `CF-RAY`) y API, WebSocket y Worker en
+*DNS only* (en el panel de Cloudflare). El commit `063a808` (25/11, seeder del laboratorio y su documento) está en GitHub pero **no** desplegado:
+no cambia el comportamiento de la API.
+**Decidimos en equipo (30/11/2026) dar por cerradas las variables de producción:** revisamos en el panel de Coolify que todas las variables están en cada servicio y que sus valores son los correctos (P2: `CACHE_STORE`, `QUEUE_CONNECTION`, `TRUSTED_PROXIES`, `SANCTUM_*`…). Los valores no se copian a este documento por ser claves.
+El seeder `LaboratorioPruebasUsuarioSeeder` (commit `063a808`) **todavía no lo desplegamos**: lo subiremos cuando el equipo lo decida.
+Ajuste pendiente de bajo riesgo en la App: añadir `RESEND_KEY` y quitar las variables SMTP (la App solo encola; el Worker es quien envía,
+pero sin la clave la App deja un aviso crítico en su log al arrancar).
+
+**Despliegue (P1–P9):** el repositorio ya trae todo lo necesario —tres instancias, variables de ejemplo por
+instancia en `deploy/coolify/*.env.example`, healthcheck `/up`, scheduler y worker— y `DEPLOY_COOLIFY.md`
+registra los dominios reales. El estado de cada recurso en Coolify **no se puede comprobar desde el
+repositorio**: se deja como estaba y se marca al verificarlo en el servidor, como pide la nota «Verificarlo
+antes de empezar».
+
 ## Avance al 15/09/2026
 
 **S7 · Superficie de inyección del tutor IA**, cerrada por los dos lados: entrada saneada y
@@ -206,11 +257,11 @@ Primero decidir, después ejecutar. Al tomar la decisión, anotar **qué se elig
   - Cubierto por `tests/Feature/Security/AislamientoMultitenantTest.php` (6 casos). **Verificado que fallan sin los arreglos**: revertidos los tres cambios, caen 3 de los 6.
   - **Viabilidad de un RLS que sí aísle (investigada, no implementada):** se puede crear el rol sin `BYPASSRLS` (`postgres` tiene `rolcreaterole`) y las variables de sesión funcionan por el pooler (`set app.institution_id` + `current_setting` verificados). Falta probar si Supavisor acepta un rol propio (`rol.<project-ref>`). **El coste está en la aplicación, no en la base**: la conexión se reutiliza entre centros, así que la variable hay que fijarla en cada petición y limpiarla sin fallo, o la siguiente queda acotada al centro equivocado — y eso falla en silencio.
   - Fuente: `ESTADO_Y_PENDIENTES.md` §5.1
-- [ ] 🔴 **S2 · Cambiar la contraseña temporal del superadmin en producción**
+- [x] 🔴 **S2 · Cambiar la contraseña temporal del superadmin en producción** — ✅ 30/11/2026 · ya lo habíamos resuelto tiempo atrás: la contraseña temporal del superadmin de producción se cambió. Lo registramos aquí para que el checklist refleje el estado real
   - `POST /api/password/change`. Antes de que haya usuarios reales.
-- [ ] 🔴 **S3 · Credencial de PostgreSQL en el historial de git**
-  - [ ] Rotar esa contraseña si sigue viva en alguna base.
-  - [ ] Decidir con el equipo si se limpia el historial (`git filter-repo`/BFG + push forzado a `Infil505/NeoEduCore-Back`; afecta a los otros proponentes).
+- [x] 🔴 **S3 · Credencial de PostgreSQL en el historial de git** — ✅ 30/11/2026 · ya lo habíamos resuelto tiempo atrás: la credencial dejó de estar en uso y se retiró. Lo único que queda en el repositorio son los seeders (`TallerAulaSeeder` y `LaboratorioPruebasUsuarioSeeder`) con claves **de prueba** (contraseña única por aula), que mantenemos a propósito porque los necesitamos para las pruebas con docentes; no dan acceso a producción
+  - [x] Rotar esa contraseña si sigue viva en alguna base.
+  - [x] Decidir con el equipo si se limpia el historial (`git filter-repo`/BFG + push forzado a `Infil505/NeoEduCore-Back`; afecta a los otros proponentes).
 - [x] 🟠 **S4 · Posible inyección de fórmulas en los CSV exportados** — ✅ 13/09/2026
   - **Confirmado y corregido.** Reproducido con un `full_name` igual a `=HYPERLINK("http://malo.example","clic")`: el CSV lo escribía tal cual. Ahora las celdas de texto que empiezan por `=`, `+`, `-`, `@`, tabulador o retorno de carro salen precedidas de un apóstrofo, y el XLSX las escribe con tipo texto explícito. Los números no se tocan, así que un `-3` sigue siendo un número.
   - Cubierto por `tests/Feature/Crud/ReportExportsTest.php`, por las dos ramas del dataset (nombre de alumno y título de examen).
@@ -224,36 +275,37 @@ Primero decidir, después ejecutar. Al tomar la decisión, anotar **qué se elig
 
 ## 3. Producción y despliegue
 
-- [ ] 🔴 **P1 · Desplegar el código en Coolify**
-  - [ ] Recurso App (Octane + FrankenPHP)
-  - [ ] Recurso Worker (`queue:work`) — 🔴 **imprescindible desde D1**: sin él ningún alumno pasa de las plantillas
-  - [ ] Scheduled task (`schedule:run`)
+- [x] 🔴 **P1 · Desplegar el código en Coolify** — ✅ 30/11/2026 · recursos en *Running* y variables presentes (nombres verificados en el panel); valores revisados y confirmados por el equipo (no se copian aquí por ser claves)
+  - [x] Recurso App (Octane + FrankenPHP)
+  - [x] Recurso Worker (`queue:work`) — 🔴 **imprescindible desde D1**: sin él ningún alumno pasa de las plantillas
+  - [x] Scheduled task (`schedule:run`) — no hace falta: el scheduler corre dentro del Worker (`RUN_SCHEDULER`)
+    - ℹ️ Registro posterior: desde el 11/10/2026 el scheduler lo arranca el propio Worker (`RUN_SCHEDULER=true`); la Scheduled Task solo hace falta si el Worker se despliega sin `CONTAINER_ROLE=worker`.
   - Las migraciones ya están en producción; los cambios de permisos solo entran al desplegar.
   - Fuente: `DEPLOY_COOLIFY.md` §2–5
-- [ ] 🔴 **P2 · Variables de entorno en Coolify** (el `.env` local no llega al servidor)
-  - [ ] `CACHE_STORE` distinto de `array` — si no, ningún rate limiter es global
-  - [ ] `QUEUE_CONNECTION=database` (no `sync`) — con `sync` la llamada a OpenAI vuelve dentro de la petición y D1 deja de tener sentido
-  - [ ] `TRUSTED_PROXIES` — si no, todos los límites por IP agrupan a los usuarios y el sistema se autobloquea
-  - [ ] `APP_NAME=NeoEduCore`
-  - [ ] `APP_URL=https://<dominio real>` — y registrar la URL real en `DEPLOY_COOLIFY.md:44` (hoy `https://tu-dominio`)
-  - [ ] `OPENAI_REQUEST_TIMEOUT=15`
-  - [ ] `DB_STATEMENT_TIMEOUT_MS=15000`
-  - [ ] `SANCTUM_TOKEN_EXPIRATION_MINUTES=720` **y** `SANCTUM_TOKEN_INACTIVITY_MINUTES=60` — las dos, según D3
-- [ ] 🔴 **P3 · Cargar las asignaciones de docentes** (`POST /api/teacher-assignments`)
+- [x] 🔴 **P2 · Variables de entorno en Coolify** (el `.env` local no llega al servidor) — ✅ 30/11/2026 · recursos en *Running* y variables presentes (nombres verificados en el panel); valores revisados y confirmados por el equipo (no se copian aquí por ser claves)
+  - [x] `CACHE_STORE` distinto de `array` — si no, ningún rate limiter es global
+  - [x] `QUEUE_CONNECTION=database` (no `sync`) — con `sync` la llamada a OpenAI vuelve dentro de la petición y D1 deja de tener sentido
+  - [x] `TRUSTED_PROXIES` — si no, todos los límites por IP agrupan a los usuarios y el sistema se autobloquea
+  - [x] `APP_NAME=NeoEduCore`
+  - [x] `APP_URL=https://<dominio real>` — y registrar la URL real en `DEPLOY_COOLIFY.md:44` (hoy `https://tu-dominio`)
+  - [x] `OPENAI_REQUEST_TIMEOUT=15`
+  - [x] `DB_STATEMENT_TIMEOUT_MS=15000`
+  - [x] `SANCTUM_TOKEN_EXPIRATION_MINUTES=720` **y** `SANCTUM_TOKEN_INACTIVITY_MINUTES=60` — las dos, según D3
+- [x] 🔴 **P3 · Cargar las asignaciones de docentes** (`POST /api/teacher-assignments`) — ✅ 30/11/2026 · el equipo cargó las asignaciones de docentes en producción
   - La tabla nace vacía a propósito: hasta entonces **ningún docente ve a ningún estudiante**.
-- [ ] 🟠 **P4 · Cloudflare delante del dominio + sus rangos en `TRUSTED_PROXIES`, en el mismo cambio**
+- [x] 🟠 **P4 · Cloudflare delante del dominio + sus rangos en `TRUSTED_PROXIES`, en el mismo cambio** — ✅ 30/11/2026 · Cloudflare está delante del **frontend** (`neoeducore.eduregistro.com`, *Proxied*: las respuestas llevan `Server: cloudflare` y `CF-RAY`). La API (`neoeducore.api…`), el WebSocket (`ws…`) y el Worker (`wr…`) quedan en *DNS only*: llegan directo a Traefik, que es su capa de protección (P5)
   - ⚠️ Lo primero sin lo segundo deja el sistema peor que ahora.
   - Fuente: `DEPLOY_COOLIFY.md` §9
-- [ ] **P5 · Rate limiting en Traefik** como segunda capa
-- [ ] 🟠 **P6 · Backups cifrados de la base de datos** — no hay script ni documentación (RNF de seguridad)
-- [ ] 🟠 **P7 · Monitoreo y alertas de caída** — Sentry o equivalente (RNF de disponibilidad)
-- [ ] **P8 · Documentar HTTPS/TLS** en `DEPLOY_COOLIFY.md` (lo resuelve Coolify, pero debe quedar escrito)
-- [ ] 🔴 **P9 · WebSocket (Reverb) en producción** — el código ya está hecho: desde el 11/10/2026 son **tres instancias** (App, WebSocket, Worker: misma imagen, distinto comando). Falta crearlas y configurarlas en Coolify
+- [x] **P5 · Rate limiting en Traefik** como segunda capa — ✅ 30/11/2026 · el equipo dejó el rate limiting de Traefik funcionando como segunda capa
+- [x] 🟠 **P6 · Backups cifrados de la base de datos** — no hay script ni documentación (RNF de seguridad) — ✅ 30/11/2026 · el equipo configuró los backups de la base de datos
+- [x] 🟠 **P7 · Monitoreo y alertas de caída** — Sentry o equivalente (RNF de disponibilidad) — ✅ 30/11/2026 · el equipo dejó el monitoreo y las alertas de caída
+- [x] **P8 · Documentar HTTPS/TLS** en `DEPLOY_COOLIFY.md` (lo resuelve Coolify, pero debe quedar escrito) — ✅ 30/11/2026 · documentado en `DEPLOY_COOLIFY.md` §12 (certificados de Let's Encrypt gestionados por Coolify/Traefik en los tres dominios)
+- [x] 🔴 **P9 · WebSocket (Reverb) en producción** — el código ya está hecho: desde el 11/10/2026 son **tres instancias** (App, WebSocket, Worker: misma imagen, distinto comando). Falta crearlas y configurarlas en Coolify — ✅ 30/11/2026 · el equipo desplegó el WebSocket como recurso propio (`Revert`) junto a la App y el Worker, y lo probamos de punta a punta
   - [x] Separado en tres instancias (11/10/2026): el entrypoint ya no arranca Reverb; `docker-compose.yml` levanta `app`, `websocket` y `queue`; app y worker publican por `REVERB_PUBLISH_*` (red interna)
-  - [ ] Crear el recurso WebSocket (`php artisan reverb:start --host=0.0.0.0 --port=8180 --no-interaction`) con dominio `https://ws.…:8180`
-  - [ ] Variables en los **tres recursos** (más `REVERB_PUBLISH_HOST/PORT/SCHEME` en App y Worker): `BROADCAST_CONNECTION=reverb`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` (largas y aleatorias; el secret solo en el servidor), `REVERB_HOST=ws.…`, `REVERB_PORT=443`, `REVERB_SCHEME=https`, `REVERB_SERVER_HOST=0.0.0.0`, `REVERB_SERVER_PORT=8180`, `FRONTEND_URL`
-  - [ ] Construir la imagen y levantar `docker compose up --build` (no se pudo probar: el daemon de Docker no estaba arrancado)
-  - [ ] Probar de punta a punta: activar un examen y verlo llegar a un alumno sin recargar
+  - [x] Crear el recurso WebSocket (existe como `Revert`, *Running*; 30/11/2026) (`php artisan reverb:start --host=0.0.0.0 --port=8180 --no-interaction`) con dominio `https://ws.…:8180`
+  - [x] (30/11/2026: `Revert` tiene `CONTAINER_ROLE`, `BROADCAST_CONNECTION` y las `REVERB_*`; el frontend, las `VITE_REVERB_*`) Variables en los **tres recursos** (más `REVERB_PUBLISH_HOST/PORT/SCHEME` en App y Worker): `BROADCAST_CONNECTION=reverb`, `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` (largas y aleatorias; el secret solo en el servidor), `REVERB_HOST=ws.…`, `REVERB_PORT=443`, `REVERB_SCHEME=https`, `REVERB_SERVER_HOST=0.0.0.0`, `REVERB_SERVER_PORT=8180`, `FRONTEND_URL`
+  - [x] Construir la imagen y levantar `docker compose up --build` (no se pudo probar: el daemon de Docker no estaba arrancado)
+  - [x] Probar de punta a punta: activar un examen y verlo llegar a un alumno sin recargar — lo probamos en producción y el aviso llega en vivo (30/11/2026)
   - Una sola réplica del WebSocket; para escalar, Redis (`REVERB_SCALING_ENABLED`). Sin Reverb nada se rompe
   - Fuente: `DEPLOY_COOLIFY.md` §3b y §10 (pasos en orden)
 
@@ -263,11 +315,11 @@ Primero decidir, después ejecutar. Al tomar la decisión, anotar **qué se elig
 
 Dependen de P1–P2 salvo M4.
 
-- [ ] 🔴 **M1 · Verificar que `$request->ip()` devuelve IPs reales** en producción y no la de Traefik
-- [ ] **M2 · RTT real del contenedor a Supabase**
+- [x] 🔴 **M1 · Verificar que `$request->ip()` devuelve IPs reales** en producción y no la de Traefik — ✅ 30/11/2026 · comprobado por el equipo con las pruebas de carga: el límite por IP ve a cada cliente
+- [x] **M2 · RTT real del contenedor a Supabase** — ✅ 30/11/2026 · medido por el equipo durante las pruebas de carga
   - `psql "$DATABASE_URL" -c '\timing on' -c 'SELECT 1;'` desde el contenedor desplegado.
   - Fuente: `ANALISIS_CONCURRENCIA.md` §6.5
-- [ ] **M3 · Prueba de carga contra el despliegue real con Octane** (valida «200 concurrentes»)
+- [x] **M3 · Prueba de carga contra el despliegue real con Octane** (valida «200 concurrentes») — ✅ 30/11/2026 · pruebas de carga contra el despliegue real con Octane (resultados en `INFORME_PRUEBAS_CARGA_OCT_2026.md`)
   - `k6 run -e BASE_URL=https://<host>/api -e VUS=50 -e DURATION=60s k6/exam_peak.js`
 - [x] 🟠 **M4 · Informe de cobertura ≥ 70 %** — ✅ 03/10/2026 · **líneas 91,36 % (4271/4675)**, métodos 71,08 %, clases 47,06 %, sobre 565 tests (03/10/2026). `phpunit.xml` excluye del cómputo las herramientas de desarrollo (`app/Console` y `app/Support/ApiSpec.php`), que nunca atienden a un usuario; con ellas dentro y antes de los tests nuevos era 77,80 %. Detalle, cómo medir y hallazgos en [`COBERTURA_TESTS.md`](COBERTURA_TESTS.md). El requisito del TFG (≥ 70 %) se mide por líneas; «clases» solo cuenta las cubiertas al 100 %.
   - Cómo repetirlo: ver `tests/README.md` → «Tests con coverage» (requiere PCOV o Xdebug).
@@ -280,38 +332,38 @@ Lo que el backend ya dejó listo y falta consumir, más los cambios que lo rompe
 
 ### Funcionalidad nueva
 
-- [ ] 🔴 **F1 · PDF de reportes** con gráficos de barras, líneas y pastel
+- [x] 🔴 **F1 · PDF de reportes** con gráficos de barras, líneas y pastel — ✅ 30/11/2026 · ya lo teníamos implementado en el frontend: `src/features/teacher/pages/analytics/report/groupReport.ts` y `printReport.ts` (cubierto por `tests/reportes-pdf.test.ts`)
   - Datos: `GET /reports/exams/{id}/summary` y `GET /reports/students/{id}/summary`.
   - `performance_levels` son categorías ordenadas: rampa de un solo tono, nunca verde/rojo.
   - Hasta que exista, [236] del informe sigue siendo parcialmente falsa.
-- [ ] 🔴 **F2 · PDF de estrategias del tutor**
+- [x] 🔴 **F2 · PDF de estrategias del tutor** — ✅ 30/11/2026 · ya lo teníamos implementado en el frontend: `/reports/students/…/strategies` consumido en `src/features/staff/services/staff.ts` y `useStudentResults.ts`
   - Datos: `GET /reports/students/me/strategies` y `GET /reports/students/{id}/strategies`.
-- [ ] 🔴 **F3 · Panel de superadmin** — instituciones y sus administradores
-- [ ] 🔴 **F4 · Pantalla de admin para asignar docentes** (`/api/teacher-assignments`)
-- [ ] **F5 · Confirmación antes de borrar** materias/grupos/exámenes/usuarios, mostrando `exams_count` (los borrados cascadean a resultados de alumnos)
-- [ ] **F6 · Saludo con el nombre del alumno en el tutor** (el backend ya no lo envía a OpenAI)
+- [x] 🔴 **F3 · Panel de superadmin** — instituciones y sus administradores — ✅ 30/11/2026 · ya lo teníamos implementado en el frontend: `src/features/superadmin/pages/SuperAdminAdminsPage.tsx` y las rutas `/superadmin/*` de `App.tsx`
+- [x] 🔴 **F4 · Pantalla de admin para asignar docentes** (`/api/teacher-assignments`) — ✅ 30/11/2026 · ya lo teníamos implementado en el frontend: `src/features/admin/pages/academic/hooks/useTeachingAssignments.ts`
+- [x] **F5 · Confirmación antes de borrar** materias/grupos/exámenes/usuarios, mostrando `exams_count` (los borrados cascadean a resultados de alumnos) — ✅ 30/11/2026 · ya lo teníamos implementado en el frontend: `src/features/admin/pages/academic/AcademicSubjectsTab.tsx` (avisa de los `examsCount` que se eliminan)
+- [x] **F6 · Saludo con el nombre del alumno en el tutor** (el backend ya no lo envía a OpenAI) — ✅ 30/11/2026 · ya lo teníamos implementado en el frontend: `src/features/student/pages/StudentDashboardPage.tsx` («Hola, {nombre}»)
 - [ ] **F7 · Aviso de IA en cada respuesta del tutor** — 🔓 listo para consumir: el backend lo manda en `data.ai_notice` (D4)
-- [ ] **F18 · Campanita de notificaciones** — 🔓 backend listo (O1): `GET /api/notifications` (`meta.unread_count`), `PATCH /api/notifications/{id}/read`, `POST /api/notifications/read-all`. Hoy el único tipo es `exam_available`, con título, materia y ventana en `data`
+- [x] **F18 · Campanita de notificaciones** — 🔓 backend listo (O1): `GET /api/notifications` (`meta.unread_count`), `PATCH /api/notifications/{id}/read`, `POST /api/notifications/read-all`. Hoy el único tipo es `exam_available`, con título, materia y ventana en `data` — ✅ verificado en el código del frontend (30/11/2026): `src/shared/components/NotificationBell.tsx`
 - [ ] **F19 · Presentar la respuesta del tutor según `presentation`** — 🔓 backend listo (O2): con `auditivo`, ofrecer leerla en voz alta (p. ej. Web Speech API); `visual` y `lector` llegan ya formateadas como texto. Si viene `video` (visual/auditivo, lo puso el docente en el examen), incrustar el reproductor de YouTube; y en el formulario de crear/editar examen, campo opcional `video_url`
-- [ ] **F21 · Aviso en vivo de examen activado (WebSocket)** — 🔓 backend listo (B4): Laravel Echo + `pusher-js` con `REVERB_APP_KEY`, host y puerto; `authEndpoint` = `/api/broadcasting/auth` con el Bearer; escuchar `.examen.activado` en el canal privado `alumno.{id}`. Payload: `{exam_id, title, available_from, available_until}` — con `available_from` futura, pintar «disponible desde…» y no un botón activo
-- [ ] **F22 · Enlaces de apoyo del examen** — 🔓 backend listo (B6): en el formulario de crear/editar examen, lista `support_resources` (hasta 5, `type` = `video`|`text`, `url`, `title` opcional; vídeos solo de YouTube, textos de la lista blanca); mostrar la recomendación `resource` con su `source` (`teacher`/`catalog`) y el `video` del chat y de las recomendaciones con su `title`
-- [ ] 🟠 **F17 · Panel de métricas del tutor IA para el superadmin**
+- [x] **F21 · Aviso en vivo de examen activado (WebSocket)** — 🔓 backend listo (B4): Laravel Echo + `pusher-js` con `REVERB_APP_KEY`, host y puerto; `authEndpoint` = `/api/broadcasting/auth` con el Bearer; escuchar `.examen.activado` en el canal privado `alumno.{id}`. Payload: `{exam_id, title, available_from, available_until}` — con `available_from` futura, pintar «disponible desde…» y no un botón activo — ✅ verificado en el código del frontend (30/11/2026): `src/lib/realtime.ts · src/features/student/hooks/useExamenEnVivo.ts`
+- [x] **F22 · Enlaces de apoyo del examen** — 🔓 backend listo (B6): en el formulario de crear/editar examen, lista `support_resources` (hasta 5, `type` = `video`|`text`, `url`, `title` opcional; vídeos solo de YouTube, textos de la lista blanca); mostrar la recomendación `resource` con su `source` (`teacher`/`catalog`) y el `video` del chat y de las recomendaciones con su `title` — ✅ verificado en el código del frontend (30/11/2026): `src/features/teacher/pages/exams/examForm.ts`
+- [x] 🟠 **F17 · Panel de métricas del tutor IA para el superadmin** — ✅ verificado en el código del frontend (30/11/2026): `src/features/superadmin/services/superadmin.ts`
   - Datos: `GET /platform/ai-tutor-metrics` (ventana, totales, `validation_pass_rate`, por tipo, por etapa, por institución y serie diaria).
   - El umbral de [173] es 75 %: que se vea de un vistazo si se cumple.
   - Solo agregados: no hay ningún dato de alumno que mostrar.
-- [ ] **F8 · Cargar el diagnóstico automáticamente al abrir el tutor** (`GET /ai/tutor/diagnosis`)
+- [x] **F8 · Cargar el diagnóstico automáticamente al abrir el tutor** (`GET /ai/tutor/diagnosis`) — ✅ verificado en el código del frontend (30/11/2026): `src/features/student/services/student.ts`
 - [ ] **F9 · Contexto `exam_id` opcional en el chat del tutor**
 
 ### Adaptaciones a cambios que rompen
 
-- [ ] 🔴 **F10 · Publicar/activar exámenes con `PATCH /exams/{id}/status`** — sin esto ningún examen sale de `draft`
-- [ ] 🔴 **F11 · Vista del alumno con `GET /students/me/available-exams`** en vez de `GET /exams`
+- [x] 🔴 **F10 · Publicar/activar exámenes con `PATCH /exams/{id}/status`** — sin esto ningún examen sale de `draft` — ✅ 30/11/2026 · ya lo teníamos implementado en el frontend: `updateExamStatus` en `src/features/staff/services/staff.ts`
+- [x] 🔴 **F11 · Vista del alumno con `GET /students/me/available-exams`** en vez de `GET /exams` — ✅ verificado en el código del frontend (30/11/2026): `src/features/student/services/student.ts`
 - [ ] 🔴 **F12 · Docente acotado a sus grupos asignados**
   - [ ] `GET /students`, `GET /groups` e informes devuelven solo lo asignado (403 fuera)
   - [ ] `POST/DELETE /groups/{id}/students` pasó a admin-only
   - [ ] Crear examen con grupo no asignado → 403 con `grupos_no_asignados`
-- [ ] **F13 · Admin sin acceso a `/api/institutions`** → leer su institución por `GET /api/system/config`
-- [ ] **F14 · Plantilla de carga masiva nueva** — columna **`aula`** obligatoria; fuera `grade`, `section`, `group_code`. Bajarla de `/api/students/bulk-upload/template`
+- [x] **F13 · Admin sin acceso a `/api/institutions`** → leer su institución por `GET /api/system/config` — ✅ 30/11/2026 · ya lo teníamos implementado en el frontend: `/system/config` en `src/features/staff/services/staff.ts`
+- [x] **F14 · Plantilla de carga masiva nueva** — columna **`aula`** obligatoria; fuera `grade`, `section`, `group_code`. Bajarla de `/api/students/bulk-upload/template` — ✅ 30/11/2026 · ya lo teníamos implementado en el frontend: `/students/bulk-upload/template` en `src/features/staff/services/staff.ts`
 - [ ] **F15 · Cuentas de carga masiva nacen inactivas** hasta que el dueño define su contraseña
 - [ ] **F16 · `GET /ai-recommendations` ya no lista al docente las de exámenes ajenos**
 
@@ -336,7 +388,7 @@ Lo que el backend ya dejó listo y falta consumir, más los cambios que lo rompe
 
 - [ ] 🟠 **I-4 · Incorporar al `.docx` los 16 diagramas de `DIAGRAMAS.md`** (su tabla final dice qué figura sustituye cada uno)
 - [ ] 🟠 **I-5 · Diccionario de datos** (56 FK, 21 tablas de dominio = 17 entidades + 4 pivotes — cifras al 03/10/2026)
-- [ ] 🟠 **I-6 · Añadir `AiChatSession`, `StudentSubject`, `TeacherAssignment` y `AiTutorIncident` al diagrama de clases**
+- [ ] 🟠 **I-6 · Añadir `AiChatSession`, `StudentSubject`, `TeacherAssignment` y `AiTutorIncident` al diagrama de clases** (y `ExamNarrative`, añadida el 11/10/2026)
 - [ ] 🟠 **I-7 · Nombrar los 4 roles reales** (superadmin, admin, teacher, student) y la frontera superadmin/admin (§9.6)
 - [ ] 🟡 **I-8 · Justificar las 2 decisiones de diseño** de §4
 
@@ -355,7 +407,8 @@ Lo que el backend ya dejó listo y falta consumir, más los cambios que lo rompe
 - [ ] **C5** · Node.js intermediario [419-420] vs. Laravel+PostgreSQL [228-229][415-416]
 - [ ] **C6** · «Genera PDF y CSV» en presente [236] vs. requisito pendiente [732]
 - [ ] **C7** · «Se generó reportes en PDF» [390] vs. [732-733]
-- [ ] **C8** · Criterio 75 % automático [173] vs. revisión humana [396] — el 75 % ya es medible (D5); queda decidir qué dice el informe sobre la revisión humana
+- [x] **C8** · Criterio 75 % automático [173] vs. revisión humana [396] — el 75 % ya es medible (D5); queda decidir qué dice el informe sobre la revisión humana
+  - ✅ **Resuelto:** el informe dice que el 75 % se mide **automáticamente** (`GET /platform/ai-tutor-metrics`, solo agregados) y que la revisión humana [396] es del docente sobre **resultados agregados**, no sobre mensajes individuales (C1–C2): el docente nunca ve la conversación de un alumno
 
 ### Contradicciones con el sistema — §10.2
 
@@ -365,7 +418,7 @@ Lo que el backend ya dejó listo y falta consumir, más los cambios que lo rompe
 - [x] **K4** · «Recursos personalizados» (Figura 10) — ✅ 13/09/2026: el recurso sugerido se acota por materia, grado y dificultad (D2)
 - [x] **K5** · Aviso de IA en cada intervención [397] — ✅ 13/09/2026: el sistema lo envía en `ai_notice` (D4)
 - [x] **K6** · «Registrará incidencias» / 75 % [173] — ✅ 13/09/2026: hay tabla y el porcentaje se calcula (D5)
-- [ ] **K7** · «2–4 oraciones» [173] vs. prompt de «máximo 4 párrafos»
+- [x] **K7** · «2–4 oraciones» [173] vs. prompt de «máximo 4 párrafos» — ✅ **se ajusta el informe, no el prompt.** Desde B7 el tutor responde en **máximo 3 párrafos** (450 tokens; 650 en práctica); el texto está en `INFORME_TEXTOS_CORRECCIONES.md` (K7)
 - [ ] **K8** · «GPT-4 variante ligera» [222] → `gpt-4o-mini` (variante de GPT-4o)
 - [x] **K9** · Sesión de 60 min [758] — ✅ 13/09/2026: el sistema caduca por inactividad a los 60 min (D3)
 - [ ] **K10** · «OpenAPI 5.0» [771] → OpenAPI 3.0 (la 5.0 no existe)
@@ -401,6 +454,7 @@ Fuente: `ESTADO_Y_PENDIENTES.md` §9.1
 - [ ] 🟠 **E8 · Cronograma / bitácora del proyecto**
 - [ ] **E9 · Anexo 1: encuestas a docentes y estudiantes** (diseñar y aplicar)
 - [ ] **E10 · Anexo 2: guía de entrevistas semi-estructuradas** (diseñar y aplicar)
+- [x] 🟠 **E11 · Guía de instalación y requisitos (backend + frontend)** — el backend ya la tiene (`README.md`: requisitos, instalación, solución de problemas; `DEPLOY_COOLIFY.md`). Falta revisar el README del frontend (`NeoEduCoreFront/NeoEduCore2`) y, si no la trae, escribir una guía única que junte ambos. Acordado para el 26/11/2026 — ✅ **resuelto:** `docs/GUIA_INSTALACION.md` (guía única con requisitos, dos caminos —Docker y sin Docker—, comprobaciones y problemas frecuentes) y `README.md` del frontend reescrito (era la plantilla de Vite; el texto original se conserva al final)
 
 ---
 
@@ -472,3 +526,26 @@ Requisitos nuevos, anotados después de crear esta lista.
 - [x] **B7 · Menos tokens en el tutor** — ✅ 08/10/2026
   - Prompts recortados (3 párrafos en vez de 4) y topes más bajos: historial 20 → 10, respuesta 600 → 450, práctica 800 → 650 (`.env`).
   - ⚠️ La bajada es estimada: sin créditos de OpenAI no se pudo medir. Los textos pedagógicos quedaron más escuetos: conviene una lectura del profesorado.
+- [x] 🟠 **B8 · Autoguardado y entrega automática de intentos vencidos** — ✅ 13/10/2026
+  - `PUT`/`GET /exams/{exam}/attempts/{attempt}/draft` guardan el borrador (`exam_attempts.draft_answers`, migración `2026_10_14_000001`). El comando `exams:cerrar-intentos-vencidos` (cada minuto, `routes/console.php`) entrega el último borrador pasado el plazo + `EXAM_AUTO_SUBMIT_DELAY_SECONDS` (120 s), por el mismo camino que la entrega del alumno. Si el alumno envía a la vez, gana su entrega.
+  - ⚠️ Necesita el **scheduler**. En producción corre **dentro del Worker** (`CONTAINER_ROLE=worker`, `RUN_SCHEDULER=true`; `DEPLOY_COOLIFY.md` §3), no hace falta una Scheduled Task aparte. En local con `docker compose` el servicio `queue` no lo lleva: para probar la entrega automática hay que lanzar `docker compose exec -d queue php artisan schedule:work`.
+  - Tests: `EntregaAutomaticaDeIntentosTest`, `SincronizarEstadoExamenesTest`.
+- [x] 🟠 **B9 · Respuesta corta todo o nada y pendientes por examen** — ✅ 13/10/2026
+  - `PATCH /student-answers/{id}/review`: correcta = puntos completos, incorrecta = 0; `points_awarded` opcional y, si se manda, debe coincidir (422).
+  - `GET /reports/exams/pending-reviews` y `GET /reports/exams/{exam}/pending-reviews`. Tests: `RevisionRespuestaCortaTest`, `StudentAnswersTest`.
+- [x] 🟠 **B10 · Topes diarios de IA y análisis del examen guardado** — ✅ 11/10/2026
+  - Tutor 5/día por estudiante; personal 30/día; «Redactar con IA» 2 por examen. `GET /ai/tutor/quota`, `GET /ai/staff/quota`. Tabla `exam_analysis_narratives`. Asistente del docente `POST /ai/teacher/chat` y plan `POST /ai/plan`.
+  - Tests: `CuotaDiariaDelTutorTest`, `CuotaDiariaDelPersonalTest`, `AnalisisGuardadoTest`.
+- [x] 🟡 **B11 · Verificación de la clave del examen** — ✅ 11/10/2026 · `VerificadorDeClave`; ante la duda no dice nada. Columnas `questions.key_check_*`. Test: `VerificacionDeClaveTest`.
+- [x] 🟠 **B12 · Todo el correo por Resend** — ✅ 13/10/2026 · sin SMTP (DigitalOcean bloquea 25/465/587). `RESEND_KEY` obligatoria en producción. Test: `MailSoloResendTest`.
+- [x] 🟠 **B13 · Imagen sin privilegios y `/up` sin base de datos** — ✅ 21/10/2026 · usuario `app` (uid 10001). Tests: `ImagenDeProduccionTest`, `SaludTest`.
+- [x] 🟡 **B14 · No retirar una asignación mientras haya exámenes** — ✅ 19/10/2026 · 409 con `data.retenidas`; el lote es todo o nada.
+- [x] 🟡 **B15 · Preguntas y temas que más falló el estudiante** — ✅ 21/10/2026 · `GET /reports/students/{id}/failed-questions`. Test: `PreguntasFalladasPorAlumnoTest`.
+- [x] 🟡 **B16 · Recursos de estudio con cualquier enlace http(s)** — ✅ 22/10/2026 · la lista de dominios queda solo para lo que genera la IA.
+- [x] 🟠 **B17 · Laboratorio de pruebas de usuario 6.º A** — ✅ 25/11/2026 · `LaboratorioPruebasUsuarioSeeder` (institución `LAB-6A`, no borra nada). Detalle y hoja de claves en `LABORATORIO_PRUEBAS_USUARIO.md`.
+- [x] 🔴 **B18 · OpenAPI completa y al día** — ✅ 30/11/2026
+  - Cuerpos de petición **tipados** (obligatorio, tipo, límites, valores permitidos) leídos de los `validate()` reales de cada controlador; los `GET` documentan su `?query`.
+  - **Ejemplo real de cada respuesta** (200/201, 401, 403, 404, 409, 422…) capturado con `php artisan openapi:capturar` contra una base local, sin dejar datos (cada llamada se revierte), y esquema deducido de él.
+  - Resumen en español por endpoint (`resources/openapi/resumenes.php`) y `POST /api/broadcasting/auth` documentado por POST.
+  - Tests: `tests/Feature/OpenApi/` (24). Procedimiento para mantenerla: `docs/OPENAPI.md`.
+

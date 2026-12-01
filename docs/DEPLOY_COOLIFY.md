@@ -330,3 +330,25 @@ docker compose exec app php artisan migrate --force   # solo la primera vez
 - Estado: el archivo se validó con `docker compose config`, pero **no se probó levantándolo** (Docker estaba
   bloqueado en la máquina de desarrollo). Ojo: `migrate` a secas ejecuta la migración que borra
   `personal_access_tokens`; en una base local vacía no importa.
+
+
+## 12. HTTPS / TLS (documentado el 30/11/2026)
+
+El TLS **no lo gestiona la aplicación**: lo resuelve Coolify (Traefik) con certificados de **Let's Encrypt** que pide y renueva solo para cada
+dominio del recurso. Estado de producción al 30/11/2026:
+
+| Dominio | Recurso | Cloudflare | Certificado |
+|---|---|---|---|
+| `neoeducore.eduregistro.com` | Frontend | *Proxied* (nube naranja): las respuestas llevan `Server: cloudflare` y `CF-RAY` | Let's Encrypt, vence el 17/02/2027 |
+| `neoeducore.api.eduregistro.com` | API (App) | *DNS only* (llega directo a Traefik) | Let's Encrypt, vence el 10/01/2027 |
+| `ws.neoeducore.eduregistro.com` | WebSocket (`Revert`) | *DNS only* | Let's Encrypt, vence el 10/01/2027 |
+| `wr.neoeducore.eduregistro.com` | Worker | *DNS only* | — |
+
+- **Dominios nuevos:** en Coolify poner la URL con `https://` en *Domains*; Traefik pide el certificado al guardar. El registro DNS tiene que
+  apuntar ya al droplet y el puerto 80 debe estar abierto (el reto HTTP-01 de Let's Encrypt lo usa).
+- **`wss://`:** una página `https` solo admite WebSocket seguro; por eso el recurso WebSocket también lleva dominio con `https://` y las
+  variables `REVERB_SCHEME=https` y `REVERB_PORT=443`.
+- **Frontend detrás de Cloudflare:** el modo SSL de Cloudflare tiene que ser *Full* o *Full (strict)* para no entrar en bucles de redirección
+  con el certificado del origen.
+- **Comprobarlo:** `openssl s_client -connect <dominio>:443 -servername <dominio> | openssl x509 -noout -issuer -enddate`.
+- **Renovación:** automática; si un certificado está a menos de 30 días de vencer, revisar en Coolify que el dominio siga apuntando al droplet.

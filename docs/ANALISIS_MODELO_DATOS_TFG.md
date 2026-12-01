@@ -683,3 +683,25 @@ for i, p in enumerate(re.findall(r'<w:p[ >].*?</w:p>', x, re.S)):
 > El `<w:t` del patrón lleva `(?:\s[^>]*)?` a propósito: con `[^>]*` a secas también casa `<w:tab .../>` y la extracción sale con XML crudo mezclado en el texto.
 
 **Recomendación para el equipo:** al corregir el documento, localizar cada pasaje **por su texto** —con Buscar— y no por el número de párrafo. Los índices se vuelven a desplazar en cuanto alguien añada un párrafo.
+
+---
+
+## Registro de ajustes posteriores al modelo de datos (10/10 → 14/10/2026)
+
+Se **añade** este registro; las cifras y tablas de arriba conservan el valor que tenían al 03/10/2026.
+
+| Migración | Cambio | Efecto en el modelo |
+|---|---|---|
+| `2026_10_10_000001_add_listing_indexes` | 12 índices de listado (exámenes, calendario, recursos, progreso, recomendaciones, personal, matrículas abiertas) | Ninguno funcional: rendimiento |
+| `2026_10_11_000001_cascade_ai_recommendations_subject` | `ai_recommendations.subject_id`: `SET NULL` → `ON DELETE CASCADE` | Borrar una materia borra sus recomendaciones |
+| `2026_10_11_000002_add_audience_to_ai_recommendations` | `ai_recommendations.audience` (`student`\|`teacher`, `CHECK`) | La recomendación sabe a quién va dirigida |
+| `2026_10_11_000003_create_exam_analysis_narratives_table` | **Entidad nueva** `exam_analysis_narratives` (una por examen, `exam_id` único, `fingerprint`, `narrative jsonb`, `generated_at`), con RLS | Guarda la lectura del análisis de un examen. +2 FK: `exam_id` → `exams`, `institution_id` → `institutions` |
+| `2026_10_11_000004_add_ai_generations_to_exam_analysis_narratives` | `ai_generations smallint` | Cuenta las redacciones por IA de cada examen (tope `OPENAI_ANALYSIS_AI_PER_EXAM`) |
+| `2026_10_11_000005_add_key_check_to_questions` | `questions.key_check_hash`, `key_check_result`, `key_checked_at` | Veredicto guardado de la verificación de la clave del examen |
+| `2026_10_14_000001_add_draft_answers_to_exam_attempts` | `exam_attempts.draft_answers jsonb`, `draft_saved_at` | Borrador de respuestas para la entrega automática; se pone a `NULL` al entregar |
+
+**Cifras actualizadas con la misma regla del 03/10/2026:** con `exam_analysis_narratives` son **22 tablas de dominio
+(18 entidades + 4 pivotes) y 58 FK**. El esquema volcado (`database/sql/01_schema.sql`) tiene 29 tablas en total
+(incluye las del framework: `jobs`, `failed_jobs`, `migrations`, `password_reset_tokens`, `personal_access_tokens`),
+**todas con RLS**. Para el diagrama de clases (I-6) se suma `ExamNarrative` (`App\Models\Exams\ExamNarrative`) a
+`AiChatSession`, `StudentSubject`, `TeacherAssignment` y `AiTutorIncident`.

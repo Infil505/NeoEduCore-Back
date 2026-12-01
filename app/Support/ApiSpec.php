@@ -132,8 +132,8 @@ final class ApiSpec
         ],
 
         // Grupos
-        'POST api/groups' => ['name' => '10-B', 'grade' => 10, 'section' => 'B', 'year' => 2026, 'group_code' => '10B2026'],
-        'PUT api/groups/{group}' => ['name' => '10-B (editado)', 'grade' => 10, 'section' => 'B', 'year' => 2026],
+        'POST api/groups' => ['name' => '4-B', 'grade' => 4, 'section' => 'B', 'year' => 2026, 'group_code' => '4B2026'],
+        'PUT api/groups/{group}' => ['name' => '4-B (editado)', 'grade' => 4, 'section' => 'B', 'year' => 2026],
 
         // Exámenes
         'POST api/exams' => [
@@ -293,6 +293,11 @@ final class ApiSpec
             explode('|', $methods),
             fn ($m) => strtoupper($m) !== 'HEAD'
         ));
+
+        // `/broadcasting/auth` admite GET y POST; Echo usa POST, que es el que se documenta.
+        if (in_array('POST', array_map('strtoupper', $parts), true) && in_array('GET', array_map('strtoupper', $parts), true)) {
+            return 'POST';
+        }
 
         return strtoupper($parts[0] ?? 'GET');
     }

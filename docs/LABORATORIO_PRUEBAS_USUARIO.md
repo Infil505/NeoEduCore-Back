@@ -122,3 +122,12 @@ guarda en la base.
       si no, anotarlo como hallazgo.
 - [ ] Abrir los resultados de los 20 intentos para encolar las recomendaciones y revisar cuál quedó con IA.
 - [ ] Al terminar la revisión del informe, borrar la institución `LAB-6A`.
+
+## Registro de ajustes posteriores
+
+- **25/11/2026 — sembrada en la base remota** (la del `.env`), con `LaboratorioPruebasUsuarioSeeder`. Contraseña y cuentas, tal como están arriba.
+- **Cierre de los exámenes:** los dos exámenes cierran el **4/12/2026 a las 23:59 (hora de Costa Rica)**; en la base (UTC) es `2026-12-05 05:59:59`. Se ajustó con un `UPDATE` directo, **sin resembrar**.
+- **Intentos ya resueltos:** los 20 intentos (10 estudiantes × 2 exámenes) están entregados. La pregunta 23 y las cortas sin coincidencia quedan `needs_review` a propósito; con la regla de «todo o nada» el docente las califica como correctas (puntos completos) o incorrectas (0).
+- **Recomendaciones de IA:** sin generar a propósito; se crean al abrir los resultados, con el worker corriendo y `OPENAI_API_KEY`.
+- **Para repetir la siembra:** hay que borrar antes la institución `LAB-6A`; el seeder se niega a correr si existe. El protocolo pide borrarla al terminar la revisión del informe.
+- La lista «Pendiente antes de la sesión» de arriba se conserva como guion de verificación de cada sesión.
