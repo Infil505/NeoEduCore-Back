@@ -153,7 +153,11 @@ class ReportsTest extends TestCase
 
         $res->assertOk();
         $this->assertStringContainsString('text/csv', $res->headers->get('content-type'));
-        $this->assertStringContainsString('exam_title', $res->streamedContent());
+        // El historial va en su propia sección, con la columna del examen.
+        $contenido = $res->streamedContent();
+        $this->assertStringContainsString("HISTORIAL\n", str_replace("\r\n", "\n", $contenido));
+        $this->assertStringContainsString('Examen,Materia,Puntaje', $contenido);
+        $this->assertStringContainsString($exam->title, $contenido);
     }
 
     /**

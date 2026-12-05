@@ -6,6 +6,12 @@ Generado a partir del historial de git (rama `Joseph`). Cada versión es un tag 
 ## [Sin publicar] → 1.0.0
 ### Cambiado
 - Ajustes de comportamiento y documentación requerida para presentar ante CTFG (2026-12-01).
+- Exportaciones CSV y XLSX de reportes con el mismo contenido que el PDF, para tomar decisiones (2026-12-05):
+  el del examen lleva resumen, lectura del grupo, una fila por estudiante (con nivel, temas donde más falló
+  y acción sugerida, incluidos quienes no presentaron), preguntas, temas, aulas, distribución, niveles e
+  intentos; el del estudiante, resumen con tendencia, rendimiento y dominio por materia, lo que más falló e
+  historial con el cambio frente al intento anterior de la materia. XLSX: una hoja por sección; CSV: las
+  secciones una tras otra. Cabeceras en español.
 
 ## [0.9.0] - 2026-11-25
 - Ajustes de laboratorio a petición de usuarios.

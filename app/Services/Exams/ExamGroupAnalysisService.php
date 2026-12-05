@@ -375,18 +375,7 @@ class ExamGroupAnalysisService
             return [];
         }
 
-        // Temas con fallos de cada alumno, en una sola consulta.
-        $fallos = DB::table('student_answers as sa')
-            ->join('exam_attempts as ea', 'ea.id', '=', 'sa.attempt_id')
-            ->join('questions as q', 'q.id', '=', 'sa.question_id')
-            ->where('sa.institution_id', $centro)
-            ->whereIn('sa.attempt_id', $flojos->pluck('id')->all())
-            ->where('sa.is_correct', false)
-            ->whereNotNull('q.topic_normalized')
-            ->selectRaw('ea.student_user_id, MIN(q.topic) AS topic, COUNT(*) AS fallos')
-            ->groupBy('ea.student_user_id', 'q.topic_normalized')
-            ->get()
-            ->groupBy('student_user_id');
+        $fallos = $this->temasFallados($centro, $flojos->pluck('id')->all());
 
         $datos = $asignados->keyBy('student_id');
 
@@ -402,11 +391,109 @@ class ExamGroupAnalysisService
                     'percentage'      => $this->porcentaje($a),
                     // Con respuestas abiertas sin calificar la nota todavía puede cambiar.
                     'provisional'     => ! in_array($a->grade_status, ['graded', 'completed'], true),
-                    'weak_topics'     => ($fallos->get($a->student_user_id) ?? collect())
-                        ->sortByDesc('fallos')->take(3)->pluck('topic')->values()->all(),
+                    'weak_topics'     => $this->temasFlojosDe($fallos, $a->student_user_id),
                 ];
             })
             ->values()
             ->all();
+    }
+
+    /**
+     * Una fila por estudiante, para las exportaciones (CSV/XLSX): los asignados
+     * con matrícula vigente, hayan presentado o no, y quienes entregaron sin
+     * estar ya en un aula destino (se fueron del aula o el examen cambió de
+     * destino). De cada uno, su último intento entregado y los temas donde más
+     * falló en él.
+     *
+     * No va en `analizar()` a propósito: esa salida viaja entera al navegador y
+     * se cachea; la lista nominal completa solo hace falta en el fichero.
+     * Número fijo de consultas (asignados, intentos con nombre, temas fallados).
+     *
+     * @return array<int,array<string,mixed>>
+     */
+    public function alumnado(Exam $exam): array
+    {
+        $centro    = $exam->institution_id;
+        $asignados = $this->asignados($exam)->keyBy('student_id');
+
+        $intentos = DB::table('exam_attempts as ea')
+            ->leftJoin('users as u', function ($join) use ($centro) {
+                $join->on('u.id', '=', 'ea.student_user_id')->where('u.institution_id', '=', $centro);
+            })
+            ->where('ea.institution_id', $centro)
+            ->where('ea.exam_id', $exam->id)
+            ->whereNotNull('ea.submitted_at')
+            ->orderBy('ea.student_user_id')->orderByDesc('ea.submitted_at')
+            ->get(['ea.id', 'ea.student_user_id', 'ea.score', 'ea.max_score', 'ea.grade_status', 'ea.submitted_at', 'u.full_name'])
+            ->unique('student_user_id')
+            ->keyBy('student_user_id');
+
+        $fallos = $this->temasFallados($centro, $intentos->pluck('id')->all());
+
+        $filas = [];
+        foreach ($intentos as $id => $a) {
+            $aula = $asignados->get($id);
+            $filas[] = [
+                'student_user_id' => $id,
+                'name'            => $aula->full_name ?? $a->full_name,
+                'group'           => $aula->group_name ?? null,
+                'presented'       => true,
+                'score'           => (float) $a->score,
+                'max_score'       => (float) $a->max_score,
+                'percentage'      => $this->porcentaje($a),
+                'provisional'     => ! in_array($a->grade_status, ['graded', 'completed'], true),
+                'weak_topics'     => $this->temasFlojosDe($fallos, $id),
+                'submitted_at'    => $a->submitted_at,
+            ];
+        }
+
+        foreach ($asignados as $id => $m) {
+            if (! $intentos->has($id)) {
+                $filas[] = [
+                    'student_user_id' => $id,
+                    'name'            => $m->full_name,
+                    'group'           => $m->group_name,
+                    'presented'       => false,
+                    'score'           => null,
+                    'max_score'       => null,
+                    'percentage'      => null,
+                    'provisional'     => false,
+                    'weak_topics'     => [],
+                    'submitted_at'    => null,
+                ];
+            }
+        }
+
+        return $filas;
+    }
+
+    /**
+     * Temas con respuestas falladas por alumno, en una sola consulta.
+     *
+     * @return Collection<string,Collection<int,object>> student_user_id => {topic, fallos}
+     */
+    private function temasFallados(string $centro, array $idsIntento): Collection
+    {
+        if ($idsIntento === []) {
+            return collect();
+        }
+
+        return DB::table('student_answers as sa')
+            ->join('exam_attempts as ea', 'ea.id', '=', 'sa.attempt_id')
+            ->join('questions as q', 'q.id', '=', 'sa.question_id')
+            ->where('sa.institution_id', $centro)
+            ->whereIn('sa.attempt_id', $idsIntento)
+            ->where('sa.is_correct', false)
+            ->whereNotNull('q.topic_normalized')
+            ->selectRaw('ea.student_user_id, MIN(q.topic) AS topic, COUNT(*) AS fallos')
+            ->groupBy('ea.student_user_id', 'q.topic_normalized')
+            ->get()
+            ->groupBy('student_user_id');
+    }
+
+    /** Los 3 temas donde más falló el alumno. @return array<int,string> */
+    private function temasFlojosDe(Collection $fallos, string $alumno): array
+    {
+        return ($fallos->get($alumno) ?? collect())->sortByDesc('fallos')->take(3)->pluck('topic')->values()->all();
     }
 }

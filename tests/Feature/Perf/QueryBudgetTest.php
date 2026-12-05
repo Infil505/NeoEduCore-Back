@@ -340,7 +340,14 @@ class QueryBudgetTest extends TestCase
         };
 
         foreach (['csv', 'xlsx'] as $formato) {
-            $crearIntentos(3);
+            // Una descarga en frío primero: el reporte lee la nota mínima y el catálogo de materias
+            // de la caché por centro, y la primera vez esas lecturas son consultas. No dependen del
+            // número de filas; sin calentar, la medida de «pocos» las contaría y la de «muchos» no.
+            // Se calienta con 1 intento y se mide con 3: el análisis del examen se cachea por la
+            // huella de los intentos, así que las dos medidas lo recalculan por igual.
+            $crearIntentos(1);
+            $descargar($formato)();
+            $crearIntentos(2);
             $pocos = $this->contarQueries($descargar($formato));
 
             $crearIntentos(40);

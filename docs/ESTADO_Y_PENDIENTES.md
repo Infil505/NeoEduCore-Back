@@ -700,26 +700,39 @@ normales de primaria que **no** deben bloquearse) y `tests/Feature/AI/AiPromptIn
 ### ✅ Reportes
 Grupal (por examen):
 - Resultados paginados `GET /api/reports/exams/{exam}/results`
-- Exportar CSV `GET /api/reports/exams/{exam}/results.csv`
-- Exportar XLSX `GET /api/reports/exams/{exam}/results.xlsx`
+- Exportar CSV `GET /api/reports/exams/{exam}/results.csv` (reporte completo por secciones)
+- Exportar XLSX `GET /api/reports/exams/{exam}/results.xlsx` (una hoja por sección)
 - Resumen para gráficos `GET /api/reports/exams/{exam}/summary`
 
 Individual (por estudiante):
 - Historial paginado `GET /api/reports/students/{id}/history`
-- Exportar CSV `GET /api/reports/students/{id}/history.csv`
-- Exportar XLSX `GET /api/reports/students/{id}/history.xlsx`
+- Exportar CSV `GET /api/reports/students/{id}/history.csv` (reporte completo por secciones)
+- Exportar XLSX `GET /api/reports/students/{id}/history.xlsx` (una hoja por sección)
 - Resumen para gráficos `GET /api/reports/students/{id}/summary?points=`
 
 - IDOR protegido: teacher solo accede a sus propios exámenes
 
-**CSV y XLSX salen del mismo dataset** (`ReportExportService`): cada reporte
-define cabeceras, tipos y filas una sola vez, y los dos formatos lo serializan.
-Diferencias entre ambos, a tener en cuenta:
+**CSV y XLSX llevan lo mismo que el PDF, y más detalle** (cambio del 05/12/2026).
+Antes eran 6–8 columnas en bruto; ahora cada reporte es una lista de secciones
+(`ReportExportService`), definida una sola vez y serializada por los dos formatos:
+en el XLSX, una hoja por sección (cabecera fija, filtro, porcentajes y fechas con
+formato); en el CSV, las secciones una tras otra, con el título en mayúsculas en
+su propia línea y una línea en blanco entre ellas. Cabeceras en español.
+
+| Reporte | Secciones |
+|---|---|
+| Examen (`results.*`) | Resumen (cobertura, promedio, mediana, aprobación, por debajo del mínimo, notas provisionales, claves a revisar) · Lectura (la guardada o la calculada: exportar **no llama a la IA**) · Estudiantes (una fila por estudiante asignado o que entregó, de la nota más baja a la más alta y al final quienes no presentaron; nivel, aprobado, temas donde más falló, acción sugerida) · Preguntas (de menor a mayor acierto, error más repetido, clave a revisar) · Temas (con «Reforzar») · Aulas · Distribución · Niveles · Intentos (todos, como el CSV anterior) |
+| Estudiante (`history.*`) | Resumen (con tendencia: 3 últimas notas frente a las 3 anteriores, materia más floja, tema con más errores) · Por materia · Dominio · Temas con errores · Preguntas falladas · Historial (con el cambio frente al intento anterior de la misma materia) |
+
+«Temas con errores» y «Preguntas falladas» siguen el mismo alcance que
+`failed-questions`: al docente, solo de las materias que imparte.
+
+Diferencias entre ambos formatos, a tener en cuenta:
 
 | | CSV | XLSX |
 |---|---|---|
-| Memoria | constante (`lazy()`, fila a fila) | proporcional a las filas: PhpSpreadsheet arma el libro entero antes de comprimirlo |
-| Tipos | no hay; todo es texto | explícitos: nota y porcentaje como número, `submitted_at` como fecha |
+| Memoria | los intentos van con `lazy()`; el resto son agregados acotados (≤ 1 fila por estudiante o pregunta) | proporcional a las filas: PhpSpreadsheet arma el libro entero antes de comprimirlo |
+| Tipos | no hay; todo es texto | explícitos: nota y porcentaje como número (con un decimal), fechas como fecha |
 | Fechas | `Y-m-d H:i:s` en **UTC** | fecha de Excel con formato `yyyy-mm-dd hh:mm:ss`, también **UTC** |
 
 Con los volúmenes previstos (≤ ~1.000 intentos por examen) el libro son pocos MB;
@@ -1677,12 +1690,12 @@ y el worker, o la variable, o una conexión aparte.
 | GET | `/api/ai-recommendations` | Lista recomendaciones |
 | GET | `/api/ai-recommendations/{id}` | Ver recomendación |
 | GET | `/api/reports/exams/{exam}/results` | Reporte de examen |
-| GET | `/api/reports/exams/{exam}/results.csv` | CSV de resultados |
-| GET | `/api/reports/exams/{exam}/results.xlsx` | XLSX de resultados (mismo dataset y permisos que el CSV) |
+| GET | `/api/reports/exams/{exam}/results.csv` | Reporte del examen en CSV (secciones como el PDF) |
+| GET | `/api/reports/exams/{exam}/results.xlsx` | Reporte del examen en XLSX (mismas secciones y permisos que el CSV) |
 | GET | `/api/reports/exams/{exam}/summary` | Agregados del examen para gráficos |
 | GET | `/api/reports/students/{id}/history` | Historial estudiante |
-| GET | `/api/reports/students/{id}/history.csv` | CSV del historial |
-| GET | `/api/reports/students/{id}/history.xlsx` | XLSX del historial (mismo dataset y permisos que el CSV) |
+| GET | `/api/reports/students/{id}/history.csv` | Reporte del estudiante en CSV (secciones como el PDF) |
+| GET | `/api/reports/students/{id}/history.xlsx` | Reporte del estudiante en XLSX (mismas secciones y permisos que el CSV) |
 | GET | `/api/reports/students/{id}/summary` | Agregados del estudiante para gráficos |
 | GET | `/api/reports/topics` | Temas a reforzar, agregados y sin nombres (docente: sus grupos; admin: la institución) |
 | GET | `/api/platform/ai-tutor-metrics` | Métricas del tutor IA — **solo superadmin**, solo agregados (D5) |

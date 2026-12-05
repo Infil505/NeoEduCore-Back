@@ -403,8 +403,8 @@ consultar los resultados. Lo que se vigila es el reparto entre los dos pasos.
 ### Exportación de reportes a fichero (7 tests)
 `ReportExportsTest`. CSV y XLSX salen del mismo dataset, así que lo que se vigila
 es que no diverjan y que ninguna celda acabe siendo una fórmula.
-- ✅ GET /reports/exams/{exam}/results.xlsx — content-type y cabeceras idénticas al CSV
-- ✅ GET /reports/students/{student}/history.xlsx — cabeceras idénticas al CSV
+- ✅ GET /reports/exams/{exam}/results.xlsx — content-type, mismas secciones y cabeceras que el CSV, contenido como el PDF
+- ✅ GET /reports/students/{student}/history.xlsx — mismas secciones y cabeceras que el CSV
 - ✅ El XLSX escribe la nota como número y `submitted_at` como fecha de Excel
 - ✅ Un `full_name` que empieza por `=` no se guarda como fórmula (CSV y XLSX)
 - ✅ Un título de examen que empieza por `=` tampoco

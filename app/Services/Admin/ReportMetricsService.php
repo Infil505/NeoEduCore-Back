@@ -463,6 +463,22 @@ class ReportMetricsService
     }
 
     /**
+     * Nivel de desempeño de una nota suelta, con las mismas bandas que
+     * `performance_levels`. Lo usan las exportaciones para etiquetar cada fila.
+     */
+    public function nivelDe(float $porcentaje, float $passing): string
+    {
+        $cuts = $this->levelCuts($passing);
+
+        return match (true) {
+            $porcentaje >= $cuts['advanced']     => 'Avanzado',
+            $porcentaje >= $cuts['satisfactory'] => 'Satisfactorio',
+            $porcentaje >= $cuts['passing']      => 'En proceso',
+            default                              => 'Requiere apoyo',
+        };
+    }
+
+    /**
      * Cortes de los niveles de desempeño. Cuelgan de la nota de aprobación con
      * `max()` para que no se crucen si una institución fija una nota mínima
      * alta: con `passing = 95`, «Avanzado» pasa a ser ≥95 y las bandas siguen
