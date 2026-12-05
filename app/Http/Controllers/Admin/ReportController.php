@@ -83,28 +83,34 @@ class ReportController extends Controller
     }
 
     /**
-     * Export CSV: resultados de un examen (dataset completo, fila a fila).
+     * Export CSV: reporte del examen con lo mismo que el PDF (resumen, lectura,
+     * estudiantes, preguntas, temas, aulas, distribución, niveles) y todos los
+     * intentos. La lectura es la guardada o la calculada: exportar no llama a la IA.
      */
-    public function exportExamResultsCsv(Exam $exam, Request $request): StreamedResponse
+    public function exportExamResultsCsv(Exam $exam, Request $request, ExamGroupAnalysisService $analisis, ExamAnalysisNarrative $narrador): StreamedResponse
     {
         if (!$this->assertCanAccessExam($exam, $request)) {
             abort(403, 'No autorizado');
         }
 
-        return $this->exports->examResultsCsv($exam);
+        $datos = $this->analisisCacheado($exam, $analisis);
+
+        return $this->exports->examResultsCsv($exam, $datos, $narrador->conLoGuardado($datos, $exam));
     }
 
     /**
-     * Export XLSX: resultados de un examen. Mismo dataset y mismos permisos que
-     * la versión CSV; cambia solo la serialización.
+     * Export XLSX: el mismo reporte que el CSV (una hoja por sección) y los
+     * mismos permisos; cambia solo la serialización.
      */
-    public function exportExamResultsXlsx(Exam $exam, Request $request): StreamedResponse
+    public function exportExamResultsXlsx(Exam $exam, Request $request, ExamGroupAnalysisService $analisis, ExamAnalysisNarrative $narrador): StreamedResponse
     {
         if (!$this->assertCanAccessExam($exam, $request)) {
             abort(403, 'No autorizado');
         }
 
-        return $this->exports->examResultsXlsx($exam);
+        $datos = $this->analisisCacheado($exam, $analisis);
+
+        return $this->exports->examResultsXlsx($exam, $datos, $narrador->conLoGuardado($datos, $exam));
     }
 
     /**
@@ -236,20 +242,32 @@ class ReportController extends Controller
     }
 
     /**
-     * Export CSV: historial completo de un estudiante.
+     * Export CSV: reporte individual (resumen, rendimiento y dominio por materia,
+     * lo que más falló y el historial completo). Mismo doble filtro que
+     * `failed-questions`: `findStudent()` decide si el docente alcanza al alumno
+     * y «lo que más falló» se acota a las materias que imparte.
      */
     public function exportStudentHistoryCsv(string $student_user_id, Request $request): StreamedResponse
     {
-        return $this->exports->studentHistoryCsv($this->findStudent($student_user_id, $request->user()));
+        $user = $request->user();
+
+        return $this->exports->studentHistoryCsv(
+            $this->findStudent($student_user_id, $user),
+            $this->esDocente($user) ? $this->materiasDelDocente($user->id) : null,
+        );
     }
 
     /**
-     * Export XLSX: historial completo de un estudiante. El alcance por
-     * asignación lo sigue decidiendo `findStudent()`, igual que el CSV.
+     * Export XLSX: el mismo reporte que el CSV, con el mismo alcance.
      */
     public function exportStudentHistoryXlsx(string $student_user_id, Request $request): StreamedResponse
     {
-        return $this->exports->studentHistoryXlsx($this->findStudent($student_user_id, $request->user()));
+        $user = $request->user();
+
+        return $this->exports->studentHistoryXlsx(
+            $this->findStudent($student_user_id, $user),
+            $this->esDocente($user) ? $this->materiasDelDocente($user->id) : null,
+        );
     }
 
     /**
